@@ -104,6 +104,7 @@ These types take only `rng`.
 | `777`   | 7x7x7: 100 random moves                                           | As for `666`                                                                                  |
 | `clock` | Clock: any state that needs at least 2 moves, all equally likely  | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
 | `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
+| `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves   | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
 
 #### Clock
 
@@ -120,6 +121,14 @@ Hold the puzzle with one face on top (`U`) and one in front.
 - `R++` turns everything but the left face's layer by 144 degrees, clockwise as seen from the right. `D++` turns everything but the top layer by 144 degrees, clockwise as seen from below. `R--` and `D--` go the other way. The three pieces where the top meets the left face stay in place in all four.
 - `U` and `U'` turn the top layer by 72 degrees, clockwise and counter-clockwise. As in official scrambles, a row ends with `U` after `D++` and with `U'` after `D--`.
 - The scramble is one line. To show its 7 rows, break it after each `U` or `U'`.
+
+#### Square-1
+
+Hold the puzzle so that the front of the middle layer has its narrow part on the left. On a solved puzzle, the cut then runs between the pieces UFL and UF.
+
+- `(X,Y)` turns the top layer by X times 30 degrees and the bottom layer by Y times 30 degrees, each clockwise as seen when facing it. X and Y are from -5 to 6; a negative number turns the other way.
+- `/` turns the right half of the puzzle by 180 degrees. It is always possible when the scramble gets to it, and also at the end.
+- All states that the table describes are equally likely. `(X,Y)` counts as one move and `/` as another. Most scrambles have 21 to 25 moves; they are short, but not always as short as possible.
 
 ## Options
 
@@ -243,7 +252,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So does `222`.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So does `222`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

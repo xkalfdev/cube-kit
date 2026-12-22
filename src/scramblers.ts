@@ -5,6 +5,7 @@ import * as caseTypes from "./333/case-types";
 import * as bigCubes from "./big-cubes";
 import { scrambleClock } from "./clock";
 import { scrambleMinx } from "./minx";
+import { scrambleSq1 } from "./sq1";
 
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
@@ -57,6 +58,7 @@ export const scramblers = {
   "222": { scramble: scramble222 },
   clock: { scramble: scrambleClock },
   minx: { scramble: scrambleMinx },
+  sq1: { scramble: scrambleSq1 },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
