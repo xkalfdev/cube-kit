@@ -44,10 +44,17 @@ export const withOffset =
   };
 
 /** The rotation of the whole cube that turns like the given face turn: `R` gives `x` and `L` gives `x'`. */
-export function rotationLike(move: string): string {
+function rotationLike(move: string): string {
   const number = MOVE_NAMES.indexOf(move);
   const face = faceOf(number);
   // Seen from the other side, clockwise is anticlockwise.
   const like = face < 3 ? number : inverseMove(number);
   return "yxz".charAt(face % 3) + MOVE_NAMES[like]!.slice(1);
 }
+
+/** What a scramble has to end with so that the cube is held right: one rotation or none. `rename` is applied first. */
+export const rotationAfter = (
+  { rotateLike }: HeldCube,
+  rename = (move: string) => move,
+): string[] =>
+  rotateLike === undefined ? [] : [rotationLike(rename(rotateLike))];

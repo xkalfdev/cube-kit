@@ -8,6 +8,7 @@ import {
   type Move,
   type Perm,
 } from "./groups";
+import { rotationAfter } from "./offsets";
 import { checkKeys, drawCube, redraw, type ScrambleOptions } from "./options";
 import { cryptoRng, type Rng } from "./random";
 import { generate } from "./solver";
@@ -160,11 +161,11 @@ const largeGroup = (generators: readonly Generator[]) =>
         );
         return {
           ...cubeAt(rotation ? compose(target, invert(rotation.perm)) : target),
-          rotation: rotation?.name,
+          // `x` turns like R.
+          rotateLike: rotation?.name.replace("x", "R"),
         };
       }, rng);
-      const turns = generate(cube);
-      return cube.rotation ? [...turns, cube.rotation] : turns;
+      return [...generate(cube), ...rotationAfter(cube)];
     };
   });
 

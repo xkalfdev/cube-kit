@@ -32,7 +32,7 @@ import {
   scrambleRrU,
 } from "./move-groups";
 import { checkKeys, drawCube, type ScrambleOptions } from "./options";
-import { rotationLike, withOffset, type Draw } from "./offsets";
+import { rotationAfter, withOffset, type Draw } from "./offsets";
 import { EOLS, F2L } from "./f2l";
 import { OLL } from "./oll";
 import { PLL } from "./pll";
@@ -56,16 +56,16 @@ import { VLS, WVLS } from "./vls";
 /** The four turns about the vertical axis, as the faces that U R F D L B become. */
 const Y_TURNS = ["URFDLB", "UFLDBR", "ULBDRF", "UBRDFL"];
 
-/** Renames the face at the start of each move as if the whole cube had been turned first. */
-const recolour = (moves: readonly string[], rotation: string): string[] =>
-  moves.map(
-    (move) => rotation.charAt(FACES.indexOf(move.charAt(0))) + move.slice(1),
-  );
+/** Renames the face at the start of a move as if the whole cube had been turned first. */
+const recolour =
+  (rotation: string) =>
+  (move: string): string =>
+    rotation.charAt(FACES.indexOf(move.charAt(0))) + move.slice(1);
 
 /** Each tilt, preceded by each turn about the vertical axis. */
 const withYTurns = (tilts: readonly string[]): string[] =>
   tilts.flatMap((tilt) =>
-    Y_TURNS.map((turn) => recolour([...turn], tilt).join("")),
+    Y_TURNS.map((turn) => [...turn].map(recolour(tilt)).join("")),
   );
 
 const ROTATIONS = {
@@ -120,12 +120,8 @@ const neutralScrambler =
     if (!cube) throw new Error("An AUF-only draw always gives a cube");
     const moves = generate(cube, aufOnly ? { avoidFirst: "UD" } : {});
     const rotations = ROTATIONS[neutrality];
-    const rotation = rotations[randomInt(rng, rotations.length)]!;
-    const held = cube.rotateLike ? [cube.rotateLike] : [];
-    return [
-      ...recolour(moves, rotation),
-      ...recolour(held, rotation).map(rotationLike),
-    ].join(" ");
+    const rename = recolour(rotations[randomInt(rng, rotations.length)]!);
+    return [...moves.map(rename), ...rotationAfter(cube, rename)].join(" ");
   };
 
 /** Options of the types that practise chosen cases. */
