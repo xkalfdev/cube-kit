@@ -117,6 +117,14 @@ These types take only `rng`.
 | `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely    | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
 | `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves     | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
 
+These puzzles have no official events. Their types also take only `rng`, and have no [images](#images).
+
+| Type                             | What the scramble gives                       | Notation                                                                            |
+| -------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves           | As for `666`, with wide moves up to half of the layers, such as `4Rw`               |
+| `233`                            | 2x3x3, held flat: 25 random moves             | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                |
+| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides |
+
 #### Clock
 
 Hold the puzzle with 12 o'clock on top and either side in front, with all pins down.
@@ -292,7 +300,7 @@ const yellowOnTop = drawScramble("pll", moves, {
 const in3d = drawScramble("pll", moves, { view: "3d" });
 ```
 
-It draws every scramble type. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
+It draws all [3x3x3](#3x3x3) types and those of the WCA puzzles, but not the unofficial ones. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
 
 - **Moves** can come from anywhere, as long as they are in the notation of [that puzzle](#other-puzzles). Any white space separates them, so a Megaminx scramble can be in rows, and no moves at all give the solved puzzle. A move that is unknown, or a `/` that the Square-1 blocks, throws an error that names it, so you never get an image of another state.
 - **Cubes** take face turns, wide moves that leave at least one layer in place, such as `Rw` or `3Rw`, and the rotations `x`, `y` and `z`. The 3x3x3 also has the slice `M`, which turns like L. Lowercase wide moves such as `r` are not accepted.
