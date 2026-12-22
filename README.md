@@ -2,7 +2,7 @@
 
 Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 56 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
 
-It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions.
+It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the scrambled cubes as SVG.
 
 ## Install
 
@@ -275,6 +275,34 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
   drawLastLayer(diagram, arrows),
 );
 ```
+
+## Images
+
+`drawScramble(type, moves, options)` draws the puzzle as it is after a scramble. It returns a string with one `<svg>` element:
+
+```ts
+import { drawScramble, scramble } from "@xkalfdev/cube-kit";
+
+const moves = scramble("pll", { cases: ["T"] });
+const svg = drawScramble("pll", moves);
+const yellowOnTop = drawScramble("pll", moves, {
+  colours: { U: "yellow", D: "white", R: "orange", L: "red" },
+});
+```
+
+So far, it draws the cubes: `222`, all [3x3x3 types](#3x3x3), `444`, `555`, `666`, `777` and the blindfolded types. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
+
+- **What you see** is a net with every sticker: L, F, R and B in a row, with U above F and D below it. The cube is held as after the scramble, including any rotation at the end.
+- **Moves** can come from anywhere, as long as they are in WCA notation: face turns, wide moves that leave at least one layer in place, such as `Rw` or `3Rw`, and the rotations `x`, `y` and `z`. The 3x3x3 also has the slice `M`, which turns like L. Any white space separates them, and no moves at all give the solved cube. Anything else throws an error that names the move, so you never get an image of another state. That includes lowercase wide moves such as `r`.
+- **Size:** the image has a `viewBox` but no width or height, so it fills the space it gets. Set its size with CSS.
+- **`view`**: `"net"`, which is also the default.
+- **`colours`**: other colours for some or all faces, named after the face that has them on a solved cube. Any CSS colour works. The text is escaped, so it can't add markup to your page. The defaults are those of official scramble images:
+
+| Face | `U`       | `R`       | `F`       | `D`       | `L`       | `B`       |
+| ---- | --------- | --------- | --------- | --------- | --------- | --------- |
+|      | `#ffffff` | `#ff0000` | `#00ff00` | `#ffff00` | `#ff8000` | `#0000ff` |
+
+Drawing takes a few milliseconds and doesn't need the tables [below](#the-first-call). To draw a case instead of a scramble, see [Diagrams](#diagrams).
 
 ## The first call
 

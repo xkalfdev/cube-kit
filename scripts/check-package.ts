@@ -23,7 +23,7 @@ for (const type of Object.keys(scramblers)) {
 `;
 
 const MISUSE = `
-import { scramble, type OptionsFor } from "@xkalfdev/cube-kit";
+import { drawScramble, scramble, type OptionsFor } from "@xkalfdev/cube-kit";
 const moves: string = scramble("coll", { cases: ["S1"], neutrality: "yz" });
 export const options: OptionsFor<"easyc"> = { length: 3, rng: () => moves.length / 100 };
 // @ts-expect-error unknown type
@@ -38,6 +38,11 @@ scramble("pll", { cases: ["Tt"] });
 scramble("coll", { cases: ["Sune 12"] });
 // @ts-expect-error length is required
 scramble("easyc");
+export const svg: string = drawScramble("333", "R U", { view: "net", colours: { U: "red" } });
+// @ts-expect-error a type without a drawing
+drawScramble("clock", "UR3+");
+// @ts-expect-error unknown colour name
+drawScramble("333", "R", { colours: { X: "red" } });
 `;
 
 try {

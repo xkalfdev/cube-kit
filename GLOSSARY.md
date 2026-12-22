@@ -1,6 +1,6 @@
 # cube-kit
 
-Scrambles for twisty puzzles: random ones, and for the 3x3x3 also ones that set up a chosen step or case for practice.
+Scrambles for twisty puzzles: random ones, and for the 3x3x3 also ones that set up a chosen step or case for practice. Also images of what a scramble leads to.
 
 ## Language
 
@@ -81,3 +81,21 @@ _Avoid_: Probability
 **Last slot**:
 The front right place for a corner and edge pair, when it is the only one that isn't solved yet.
 _Avoid_: FR slot
+
+### Images
+
+**Image**:
+A drawing of a puzzle as it is, and is held, after a scramble.
+_Avoid_: Picture, preview, diagram
+
+**Diagram**:
+The colours of a case's stickers as text, with grey for those that don't matter.
+_Avoid_: Image
+
+**View**:
+How an image shows the puzzle, such as `net`.
+_Avoid_: Mode, style
+
+**Net**:
+A view with all faces laid out flat, so that every sticker is visible.
+_Avoid_: Flat view, 2D
