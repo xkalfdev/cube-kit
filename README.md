@@ -1,8 +1,8 @@
 # cube-kit
 
-Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 56 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
+Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle and for unofficial ones such as the Kilominx and the Face-Turning Octahedron, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 77 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
 
-It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the scrambled puzzles as SVG.
+It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the puzzles with official events as SVG.
 
 ## Install
 
@@ -21,6 +21,7 @@ import { scramble } from "@xkalfdev/cube-kit";
 
 scramble("333"); // random-state scramble, at most 21 face turns
 scramble("pyram"); // other puzzles go by their WCA event IDs, such as "444" and "sq1"
+scramble("kilominx"); // and unofficial ones, too
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
 scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
 scramble("easyxc", { length: 5 }); // cross and one F2L pair solvable in at most 5 moves
@@ -130,7 +131,7 @@ These puzzles have no official events. Their types also take only `rng`, and hav
 | `dino`                           | Dino Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 11 moves around its 8 corners. [Details](#ivy-cube-dino-cube-and-redi-cube)                    |
 | `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely                      | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube)  |
 | `kilominx`                       | Kilominx: any state at least 2 moves from solved, all equally likely                       | Usually 22 to 26 face turns, such as `BL2'`. [Details](#kilominx)                                      |
-| `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 20 to 26 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
+| `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 18 to 22 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
 | `gear`                           | Gear Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 7 moves such as `U3` or `R2'`. [Details](#gear-cube)                                           |
 | `fto`                            | Face-Turning Octahedron: any state at least 2 moves from solved, all equally likely        | Usually 29 to 34 face turns, such as `BR'`. [Details](#face-turning-octahedron-and-diamond)            |
 | `diamond`                        | Skewb Diamond: any state at least 2 moves from solved, all equally likely                  | Exactly 10 moves of U, R, F and L. [Details](#face-turning-octahedron-and-diamond)                     |
@@ -190,7 +191,6 @@ A Kilominx is a Megaminx with only corners. Hold it with one face on top (`U`) a
 
 - Going around `U` clockwise from `F`, as seen from above, the upper faces are `F`, `L`, `BL`, `BR` and `R`. Each lower face is opposite an upper one: `D` of `U`, `B` of `F`, `DBR` of `L`, `DR` of `BL`, `DL` of `BR` and `DBL` of `R`.
 - A move turns that face by 72 degrees, clockwise as seen when facing it, and with `2` by 144. `R'` and `R2'` go the other way.
-- The first call takes about 0.7 seconds, and later ones 0.01 to 0.1.
 
 #### Master Pyraminx
 
@@ -199,7 +199,6 @@ Hold the puzzle with one face flat at the bottom and one in front, as a Pyraminx
 - `U`, `L`, `R` and `B` turn the two layers at the upper, left, right and back corner by 120 degrees, clockwise as seen from outside that corner. `U'` and so on go the other way.
 - `Uw`, `Lw`, `Rw` and `Bw` turn three layers: everything but the layer at the opposite face.
 - `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip.
-- The first call takes about 1.1 seconds. Later ones take a few milliseconds, and rarely up to 0.2 seconds.
 
 #### Gear Cube
 
@@ -214,7 +213,7 @@ Hold the puzzle with one face on top (`U`) and one in front (`F`). The opposite 
 Hold the puzzle with one face flat on top (`U`) and a corner of that face pointing at you. The faces `U`, `R`, `F` and `L` then meet at that corner, in clockwise order. The other faces are opposite these: `D` of `U`, `B` of `F`, `BL` of `R` and `BR` of `L`.
 
 - A move turns that face by 120 degrees, clockwise as seen when facing it. `R'` and so on go the other way.
-- **Face-Turning Octahedron (FTO):** a move turns the outer third of the puzzle. The first call takes about 1.8 seconds. Later ones take about 0.3 seconds on average, and sometimes over 2, so make these scrambles [in a worker](#the-first-call).
+- **Face-Turning Octahedron (FTO):** a move turns the outer third of the puzzle. This takes longer than for other puzzles, so make its scrambles [in a worker](#the-first-call).
 - **Diamond:** the [Skewb Diamond](https://www.jaapsch.net/puzzles/diamond.htm), whose cuts go through the middle, so that a move turns half of the puzzle.
 
 #### Sliding puzzles
@@ -413,6 +412,21 @@ Drawing takes a few milliseconds and doesn't need the tables [below](#the-first-
 Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
 `444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time. `444bf` takes about 1.5 times as long.
+
+The types of unofficial puzzles each build their own tables too, except those with random moves, which need none:
+
+| Type                              | First call  | Later calls                                        |
+| --------------------------------- | ----------- | -------------------------------------------------- |
+| `888` to `111111`, `233` to `337` | A few ms    | Under 1 ms                                         |
+| `133`, `diamond`                  | Up to 10 ms | Under 1 ms                                         |
+| `223`, `ivy`                      | Under 0.1 s | Under 1 ms                                         |
+| `dino`                            | 0.1 s       | 3 ms on average, rarely 40 ms                      |
+| `8puzzle`, `redi`                 | 0.2 s       | Under 1 ms                                         |
+| `gear`                            | 0.4 s       | Under 1 ms                                         |
+| `15puzzle`                        | 0.6 s       | Under 1 ms                                         |
+| `kilominx`                        | 0.7 s       | 12 ms on average, rarely 0.1 s                     |
+| `mpyram`                          | 1.1 s       | 6 ms on average, rarely 0.2 s                      |
+| `fto`                             | 1.8 s       | 0.3 s on average, sometimes over 2 s: use a worker |
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 
