@@ -1,4 +1,5 @@
 /** All scramble types of all puzzles. Everything exported here is public. */
+import { scramble222 } from "./222";
 import * as cube3 from "./333";
 import * as caseTypes from "./333/case-types";
 import * as bigCubes from "./big-cubes";
@@ -51,6 +52,7 @@ export const scramblers = {
   "555": { scramble: bigCubes.scramble555 },
   "666": { scramble: bigCubes.scramble666 },
   "777": { scramble: bigCubes.scramble777 },
+  "222": { scramble: scramble222 },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
