@@ -7,7 +7,7 @@ import {
   type Cube,
   type Orbit,
 } from "./cube";
-import { randomInt, type Rng } from "./random";
+import { randomInt, type Rng } from "../random";
 import { U_TURNS } from "./turns";
 
 /** The random pieces of one kind, numbered as in `Orbit`. */

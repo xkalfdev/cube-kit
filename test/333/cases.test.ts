@@ -7,20 +7,17 @@ import {
   type Neutrality,
   type OllCaseName,
   type PllCaseName,
-} from "../src/index";
+} from "../../src/index";
 import { OLL_ALGORITHMS, PLL_ALGORITHMS } from "./algorithms";
+import { count, expectFrequency, seeded, times } from "../helpers";
 import {
   AUF,
-  count,
-  expectFrequency,
   FACE_TURNS,
   hasRedundantTurn,
   isF2lSolved,
   isSolvedBy,
-  seeded,
   SINGLE_TURNS,
   SOLVED_UP_TO_AUF,
-  times,
 } from "./helpers";
 import { sameCase, turnU, viewOf } from "./last-layer";
 import { apply, fingerprint, SOLVED } from "./simulator";

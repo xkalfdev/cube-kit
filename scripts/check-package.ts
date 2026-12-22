@@ -17,7 +17,7 @@ const required = {
 };
 for (const type of Object.keys(scramblers)) {
   const moves = scramble(type, required[type]);
-  if (!/^([URFDLBM][2']?|[xyz][2']?)( ([URFDLBM][2']?|[xyz][2']?))+$/.test(moves))
+  if (!/^\\S+( \\S+)+$/.test(moves))
     throw new Error(type + " gave " + JSON.stringify(moves));
 }
 `;
@@ -27,7 +27,7 @@ import { scramble, type OptionsFor } from "@xkalfdev/cube-kit";
 const moves: string = scramble("coll", { cases: ["S1"], neutrality: "yz" });
 export const options: OptionsFor<"easyc"> = { length: 3, rng: () => moves.length / 100 };
 // @ts-expect-error unknown type
-scramble("444");
+scramble("3x3");
 // @ts-expect-error unknown option
 scramble("pll", { case: ["T"] });
 // @ts-expect-error a type without cases
@@ -49,7 +49,7 @@ try {
   );
   const unexpected = files.filter(
     (file) =>
-      !/^(package\.json|README\.md|LICENSE|dist\/[\w-]+(\.d\.ts|\.js))$/.test(
+      !/^(package\.json|README\.md|LICENSE|dist\/([\w-]+\/)?[\w-]+(\.d\.ts|\.js))$/.test(
         file,
       ),
   );

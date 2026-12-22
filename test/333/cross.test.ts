@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { scramble } from "../src/index";
-import {
-  FACE_TURNS,
-  hasRedundantTurn,
-  inFreshProcess,
-  seeded,
-} from "./helpers";
+import { scramble } from "../../src/index";
+import { inFreshProcess, seeded } from "../helpers";
+import { FACE_TURNS, hasRedundantTurn } from "./helpers";
 import { apply, SOLVED, type Cube } from "./simulator";
 
 /*

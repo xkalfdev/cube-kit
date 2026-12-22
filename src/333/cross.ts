@@ -9,7 +9,7 @@ import {
   type Cube,
   type Orbit,
 } from "./cube";
-import { randomInt, type Rng } from "./random";
+import { randomInt, type Rng } from "../random";
 import { faceOf, isRedundant, MOVE_COUNT, MOVE_CUBES } from "./turns";
 
 /** No cross needs more moves than this, and some need as many. */

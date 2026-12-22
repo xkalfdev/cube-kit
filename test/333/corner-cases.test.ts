@@ -7,17 +7,19 @@ import {
   scramblers,
   type CornerCaseName,
   type Neutrality,
-} from "../src/index";
+} from "../../src/index";
 import {
-  AUF,
   count,
   expectFrequency,
   expectUniform,
+  inverse,
+  seeded,
+} from "../helpers";
+import {
+  AUF,
   FACE_TURNS,
   hasRedundantTurn,
-  inverse,
   isOddPermutation,
-  seeded,
   SOLVED_UP_TO_AUF,
   twistSum,
 } from "./helpers";

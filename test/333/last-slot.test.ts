@@ -11,19 +11,16 @@ import {
   scrambleZbls,
   vlsCases,
   wvlsCases,
-} from "../src/index";
+} from "../../src/index";
 import {
-  AUF,
   count,
   expectFrequency,
   expectUniform,
-  FACE_TURNS,
-  hasRedundantTurn,
   inverse,
-  isF2lSolved,
   seeded,
   times,
-} from "./helpers";
+} from "../helpers";
+import { AUF, FACE_TURNS, hasRedundantTurn, isF2lSolved } from "./helpers";
 import {
   F2L_ALGORITHMS,
   ORIENTED_F2L,

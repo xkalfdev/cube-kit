@@ -1,13 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { scramble } from "../src/index";
+import { scramble } from "../../src/index";
+import { expectUniform, seeded, tally } from "../helpers";
 import {
   cornersAreCyclic,
-  expectUniform,
   FACE_TURNS,
   hasRedundantTurn,
   placed,
-  seeded,
-  tally,
   type Placed,
   type RandomPieces,
 } from "./helpers";

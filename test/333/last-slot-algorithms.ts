@@ -3,7 +3,7 @@ import type {
   F2lCaseName,
   VlsCaseName,
   WvlsCaseName,
-} from "../src/index";
+} from "../../src/index";
 
 /**
  * An algorithm for each F2L case by its number in the public list at https://www.speedcubedb.com/a/3x3/F2L.

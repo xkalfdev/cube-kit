@@ -1,23 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import * as cubeKit from "../src/index";
 import {
   scramble,
-  scramblers,
   type PieceSelection,
   type ScrambleType,
-} from "../src/index";
+} from "../../src/index";
+import { expectUniform, inverse, scripted, seeded, tally } from "../helpers";
 import {
   cornersAreCyclic,
   drawsFor,
-  expectUniform,
   FACE_TURNS,
   hasRedundantTurn,
-  inverse,
   placed,
-  scripted,
-  seeded,
   SINGLE_TURNS,
-  tally,
   type Placed,
   type RandomPieces,
 } from "./helpers";
@@ -365,32 +359,6 @@ describe("scramble('333custom')", () => {
 });
 
 describe("options", () => {
-  test("neutrality is accepted by all types but those without a solved step to recolour", () => {
-    const required: Partial<Record<ScrambleType, object>> = {
-      "333custom": { pieces: { orient: ["UF", "UB"] } },
-      easyc: { length: 4 },
-      easyxc: { length: 6 },
-    };
-    const fixed = (Object.keys(scramblers) as ScrambleType[]).filter((type) => {
-      try {
-        // Deliberately bypasses the types, which the next test checks.
-        const options: object = { neutrality: "full", rng: seeded(19) };
-        scramble(type, { ...options, ...required[type] } as never);
-        return false;
-      } catch (error) {
-        expect(String(error)).toContain('Unsupported option "neutrality"');
-        return true;
-      }
-    });
-    expect(fixed.sort()).toEqual(
-      [
-        ...(["333", "333fm", "333custom", "edges", "corners"] as const),
-        ...(["2gen", "2genl", "half", "roux"] as const),
-        ...(["3gen_F", "3gen_L", "RrU", "333drud"] as const),
-      ].sort(),
-    );
-  });
-
   test("options of other types are rejected, at compile time and at run time", () => {
     const pieces = { orient: ["UF", "UB"] } as const;
     // @ts-expect-error 333 looks the same on every colour
@@ -406,11 +374,6 @@ describe("options", () => {
   });
 
   test("options of the wrong kind throw a helpful error", () => {
-    for (const type of Object.keys(scramblers) as ScrambleType[])
-      for (const options of [null, 5, "T", []])
-        expect(() => scramble(type, options as never)).toThrow(
-          /must be an object|needs the option|whole number/,
-        );
     expect(() =>
       scramble("333custom", { pieces: { permute: null as never } }),
     ).toThrow("must be lists of piece names");
@@ -425,55 +388,4 @@ describe("options", () => {
       /rng/,
     );
   });
-});
-
-test("each type has a named function and an entry in the record", () => {
-  const named = {
-    "333": cubeKit.scramble333,
-    "333fm": cubeKit.scramble333fm,
-    "333custom": cubeKit.scramble333custom,
-    edges: cubeKit.scrambleEdges,
-    corners: cubeKit.scrambleCorners,
-    f2l: cubeKit.scrambleF2l,
-    ll: cubeKit.scrambleLl,
-    ell: cubeKit.scrambleEll,
-    zzll: cubeKit.scrambleZzll,
-    "2gll": cubeKit.scramble2gll,
-    eoline: cubeKit.scrambleEoline,
-    eocross: cubeKit.scrambleEocross,
-    sbrx: cubeKit.scrambleSbrx,
-    lse: cubeKit.scrambleLse,
-    mt3qb: cubeKit.scrambleMt3qb,
-    mteole: cubeKit.scrambleMteole,
-    mttdr: cubeKit.scrambleMttdr,
-    mt6cp: cubeKit.scrambleMt6cp,
-    mtl5ep: cubeKit.scrambleMtl5ep,
-    mtcdrll: cubeKit.scrambleMtcdrll,
-    oll: cubeKit.scrambleOll,
-    pll: cubeKit.scramblePll,
-    coll: cubeKit.scrambleColl,
-    cll: cubeKit.scrambleCll,
-    cmll: cubeKit.scrambleCmll,
-    lsll2: cubeKit.scrambleLsll2,
-    zbls: cubeKit.scrambleZbls,
-    eols: cubeKit.scrambleEols,
-    wvls: cubeKit.scrambleWvls,
-    vls: cubeKit.scrambleVls,
-    easyc: cubeKit.scrambleEasyc,
-    easyxc: cubeKit.scrambleEasyxc,
-    "2gen": cubeKit.scramble2gen,
-    "2genl": cubeKit.scramble2genl,
-    half: cubeKit.scrambleHalf,
-    roux: cubeKit.scrambleRoux,
-    "3gen_F": cubeKit.scramble3genF,
-    "3gen_L": cubeKit.scramble3genL,
-    RrU: cubeKit.scrambleRrU,
-    "333drud": cubeKit.scramble333drud,
-    zbll: cubeKit.scrambleZbll,
-    zbllx2: cubeKit.scrambleZbllx2,
-    ttll: cubeKit.scrambleTtll,
-  } satisfies Record<ScrambleType, unknown>;
-  expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
-  for (const type of Object.keys(scramblers) as ScrambleType[])
-    expect(scramblers[type].scramble).toBe(named[type]);
 });

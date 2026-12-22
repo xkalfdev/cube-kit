@@ -1,6 +1,7 @@
 /** Practice states whose centres are turned relative to the solved pieces. */
 import { multiplyCubes, type Cube } from "./cube";
-import { randomInt, type Rng } from "./random";
+import type { Draw, HeldCube } from "./draw";
+import { randomInt } from "../random";
 import {
   faceOf,
   FACES,
@@ -9,15 +10,6 @@ import {
   MOVE_NAMES,
   moveOf,
 } from "./turns";
-
-/** Draws a cube, or nothing if the draw has to be repeated. */
-export type Draw<T extends Cube = HeldCube> = (rng: Rng) => T | undefined;
-
-/** A cube seen from its centres, with the turn of the whole cube that shows it as it should be held. */
-export interface HeldCube extends Cube {
-  /** The face turn that turns the same way, such as `L2`, so it can be renamed like any other move. */
-  readonly rotateLike?: string;
-}
 
 /** The faces on either side of each slice. The slice turns in the direction of the second. */
 const SLICES = { M: ["R", "L"], E: ["U", "D"] } as const;

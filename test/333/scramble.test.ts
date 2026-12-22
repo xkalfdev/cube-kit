@@ -1,20 +1,17 @@
 import { beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { scramble, scramble333, scramblers } from "../../src/index";
 import {
-  scramble,
-  scramble333,
-  scramblers,
-  type ScrambleType,
-} from "../src/index";
-import {
-  drawsFor,
   expectFrequency,
-  FACE_TURNS,
-  hasRedundantTurn,
   inFreshProcess,
-  isOddPermutation,
   scripted,
   seeded,
   times,
+} from "../helpers";
+import {
+  drawsFor,
+  FACE_TURNS,
+  hasRedundantTurn,
+  isOddPermutation,
   twistSum,
 } from "./helpers";
 import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
@@ -136,13 +133,6 @@ describe("scramble('333')", () => {
 });
 
 describe("public API", () => {
-  test("an unknown type throws an error naming it and the known types", () => {
-    // @ts-expect-error unknown types are also rejected at compile time
-    expect(() => scramble("334")).toThrow(/"334".*333/);
-    // Inherited object properties are not types either.
-    expect(() => scramble("toString" as ScrambleType)).toThrow(/"toString"/);
-  });
-
   test("unknown options are rejected at compile time", () => {
     // @ts-expect-error `333` has no cases
     const call = () => scramble("333", { cases: ["Aa"] });

@@ -1,6 +1,6 @@
 /** What the scramble types with selectable cases share: case data, weighted selection and diagrams. */
 import { multiplyCubes, type Cube } from "./cube";
-import { randomInt, type Rng } from "./random";
+import { randomInt, type Rng } from "../random";
 import { U_TURNS } from "./turns";
 
 /** One case of a scramble type, as plain data for case pickers. */

@@ -2,7 +2,7 @@
 import { free, randomCube } from "./constraints";
 import { LAST_SIX_EDGES, MIDDLE_EDGES, U_LAYER, type Cube } from "./cube";
 import { withOffset } from "./offsets";
-import { randomInt, type Rng } from "./random";
+import { randomInt, type Rng } from "../random";
 
 /** All but DLF and DBL. */
 const SIX_CORNERS = [...U_LAYER, 4, 7];

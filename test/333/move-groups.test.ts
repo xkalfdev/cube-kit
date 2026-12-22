@@ -1,15 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { scramble } from "../src/index";
-import {
-  count,
-  FACE_TURNS,
-  hasRedundantTurn,
-  inFreshProcess,
-  scripted,
-  seeded,
-  SINGLE_TURNS,
-  times,
-} from "./helpers";
+import { scramble } from "../../src/index";
+import { count, inFreshProcess, scripted, seeded, times } from "../helpers";
+import { FACE_TURNS, hasRedundantTurn, SINGLE_TURNS } from "./helpers";
 import { apply, colourAt, fingerprint, pieces, SOLVED } from "./simulator";
 
 /** Chi-squared test that `values` spread evenly over exactly `cells` different values. */

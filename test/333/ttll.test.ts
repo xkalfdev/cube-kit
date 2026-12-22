@@ -1,14 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { scramble, scramblers, ttllCases } from "../src/index";
-import {
-  FACE_TURNS,
-  hasRedundantTurn,
-  isOdd,
-  isSolvedBy,
-  permutations,
-  scripted,
-  seeded,
-} from "./helpers";
+import { scramble, scramblers, ttllCases } from "../../src/index";
+import { isOdd, permutations, scripted, seeded } from "../helpers";
+import { FACE_TURNS, hasRedundantTurn, isSolvedBy } from "./helpers";
 import { sameCase, viewOf } from "./last-layer";
 import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
 

@@ -7,10 +7,11 @@ import {
   wordFinder,
   type Move,
   type Perm,
-} from "./groups";
+} from "../groups";
 import { rotationAfter } from "./offsets";
-import { checkKeys, drawCube, redraw, type ScrambleOptions } from "./options";
-import { cryptoRng, type Rng } from "./random";
+import { drawCube } from "./draw";
+import { redraw, scrambler } from "../options";
+import type { Rng } from "../random";
 import { generate } from "./solver";
 import { cubeAfter, FACES } from "./turns";
 
@@ -110,12 +111,7 @@ function movesOf(generators: readonly Generator[]): Move[] {
 /** A scrambler whose tables are built on its first call. */
 function lazyScrambler(build: () => (rng: Rng) => string[]) {
   let draw: ReturnType<typeof build> | undefined;
-  return (options: ScrambleOptions = {}): string => {
-    checkKeys(options, ["rng"]);
-    const { rng = cryptoRng } = options;
-    draw ??= build();
-    return draw(rng).join(" ");
-  };
+  return scrambler((rng) => (draw ??= build())(rng).join(" "));
 }
 
 /** For groups small enough to solve using only their own moves. The scramble is as short as possible. */

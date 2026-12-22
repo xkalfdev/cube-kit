@@ -1,8 +1,5 @@
 /** What every scrambler shares: checking its options and drawing again when a draw is no use. */
-import { equalCubes, SOLVED, type Cube } from "./cube";
-import type { Draw } from "./offsets";
-import type { Rng } from "./random";
-import { MOVE_CUBES } from "./turns";
+import { cryptoRng, type Rng } from "./random";
 
 /** Options every scramble type accepts. */
 export interface ScrambleOptions {
@@ -26,6 +23,14 @@ export function checkKeys(value: object, known: readonly string[]): void {
     );
 }
 
+/** The scrambler of a type that takes no options but `rng`. */
+export const scrambler =
+  (make: (rng: Rng) => string) =>
+  (options: ScrambleOptions = {}): string => {
+    checkKeys(options, ["rng"]);
+    return make(options.rng ?? cryptoRng);
+  };
+
 /** More than any working random source needs: the most restrictive types are trivial half of the time. */
 const MAX_DRAWS = 1000;
 
@@ -39,17 +44,3 @@ export function redraw<T>(draw: (rng: Rng) => T | undefined, rng: Rng): T {
     `Drew ${MAX_DRAWS} unusable cubes in a row; is rng returning random numbers?`,
   );
 }
-
-/**
- * Whether the cube is solved or one face turn away, which is too easy to be a scramble. This has to look at
- * the cube because the solver takes the first sequence it finds: for a U2 it can return ten moves.
- */
-const isTrivial = (cube: Cube): boolean =>
-  [SOLVED, ...MOVE_CUBES].some((easy) => equalCubes(easy, cube));
-
-/** A cube from `draw`, drawing again while it is missing or trivial. */
-export const drawCube = <T extends Cube>(draw: Draw<T>, rng: Rng): T =>
-  redraw((r) => {
-    const cube = draw(r);
-    return cube && !isTrivial(cube) ? cube : undefined;
-  }, rng);

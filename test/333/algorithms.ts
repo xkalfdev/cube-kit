@@ -1,4 +1,4 @@
-import type { OllCaseName, PllCaseName } from "../src/index";
+import type { OllCaseName, PllCaseName } from "../../src/index";
 
 /**
  * Known algorithms by case, from the public CubeSkills OLL and PLL sheets and other common alternatives. They
