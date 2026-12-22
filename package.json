@@ -1,15 +1,54 @@
 {
-  "name": "cube-kit",
+  "name": "@xkalfdev/cube-kit",
+  "version": "0.1.0",
+  "description": "Typed 3x3x3 Rubik's Cube scrambles: random-state, and practice scrambles for CFOP, ZB, Roux, ZZ and Mehta steps and cases",
+  "keywords": [
+    "rubiks-cube",
+    "speedcubing",
+    "cubing",
+    "scramble",
+    "scrambler",
+    "3x3x3",
+    "min2phase",
+    "oll",
+    "pll",
+    "zbll",
+    "roux"
+  ],
+  "homepage": "https://github.com/xkalfdev/cube-kit#readme",
+  "bugs": "https://github.com/xkalfdev/cube-kit/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xkalfdev/cube-kit.git"
+  },
   "license": "MIT",
-  "module": "src/index.ts",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "typecheck": "bun check"
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --dts",
+    "typecheck": "bun check",
+    "check-package": "bun scripts/check-package.ts",
+    "prepack": "bun run build",
+    "prepublishOnly": "bun check && bun lint && bun fmt --check && bun test && bun run check-package"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
+    "@types/bun": "latest",
     "typescript": "^7"
   }
 }

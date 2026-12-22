@@ -1,76 +1,283 @@
 # cube-kit
 
-To install dependencies:
+Typed 3x3x3 scrambles for JavaScript and TypeScript: random-state scrambles, and practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 43 scramble types behind one function, with the cases as plain data for building pickers and diagrams.
+
+It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions.
+
+## Install
 
 ```bash
-bun install
+npm install @xkalfdev/cube-kit
 ```
 
-To generate a scramble:
+or `bun add @xkalfdev/cube-kit`. The package is ESM only and includes its type declarations.
+
+## Quick start
 
 ```ts
-import { scramble } from "./src/index";
+import { scramble } from "@xkalfdev/cube-kit";
 
 scramble("333"); // random-state scramble, at most 21 face turns
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
 scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
 scramble("easyxc", { length: 5 }); // cross and one F2L pair solvable in at most 5 moves
+```
+
+`scramble(type, options)` returns a string in WCA notation. Applying it to a solved cube gives the state to practise. It is synchronous and needs no setup. Invalid types, options and cases throw an error that says what is allowed; in TypeScript they are compile errors too.
+
+Each type also has its own function, such as `scramblePll(options)` or `scramble3genF(options)`. `scramblers` holds all types, for example to build a menu:
+
+```ts
+import { scramblers } from "@xkalfdev/cube-kit";
+
+const menu = Object.entries(scramblers).map(([type, scrambler]) => ({
+  type,
+  cases: "cases" in scrambler ? scrambler.cases.map(({ name }) => name) : [],
+}));
+```
+
+## Scramble types
+
+The cross is on D, the last layer on U, and "last slot" is the front right one. Pieces that aren't mentioned are solved. The types with cases and those that practise the last layer include a random AUF, a turn of U, so that you see each case from every angle.
+
+Every type accepts `rng`. The other options are [explained below](#options).
+
+| Type        | What the scramble gives                                                                                               | Options                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `333`       | Any state, all equally likely                                                                                         |                                      |
+| `333fm`     | As `333`, for fewest moves: starts and ends with `R' U' F`                                                            |                                      |
+| `edges`     | All edges random, corners solved                                                                                      |                                      |
+| `corners`   | All corners random, edges solved                                                                                      |                                      |
+| `333custom` | Only the pieces you choose are random                                                                                 | `pieces` (required)                  |
+| `easyc`     | Any state whose cross needs at most `length` moves                                                                    | `length` (required), `neutrality`    |
+| `easyxc`    | Any state whose cross and one F2L pair need at most `length` moves                                                    | `length` (required), `neutrality`    |
+| `f2l`       | Cross solved                                                                                                          | `neutrality`                         |
+| `lsll2`     | Last slot and last layer; the pair follows the case                                                                   | `cases`, `neutrality`                |
+| `zbls`      | The same states as `lsll2`, under the name of ZBLS                                                                    | `cases`, `neutrality`                |
+| `eols`      | As `lsll2`, with all edges oriented                                                                                   | `cases`, `neutrality`                |
+| `wvls`      | Winter Variation: edges oriented, the last pair joined and ready to insert; the case is how the U corners are twisted | `cases`, `neutrality`                |
+| `vls`       | As `wvls`, but the case also says which U edges are flipped                                                           | `cases`, `neutrality`                |
+| `ll`        | Last layer random                                                                                                     | `neutrality`                         |
+| `oll`       | Last layer oriented by the case, permutation random                                                                   | `cases`, `neutrality`                |
+| `pll`       | Last layer oriented, permuted by the case                                                                             | `cases`, `neutrality`                |
+| `coll`      | U corners follow the case; U edges oriented, but permuted                                                             | `cases`, `neutrality`                |
+| `cll`       | U corners follow the case; U edges random                                                                             | `cases`, `neutrality`                |
+| `ell`       | U corners solved, U edges random                                                                                      | `neutrality`                         |
+| `zbll`      | U edges oriented, the rest of the last layer follows the case                                                         | `cases`, `neutrality`                |
+| `zbllx2`    | One ZBLL case on U and another on D                                                                                   | `cases`, `bottomCases`, `neutrality` |
+| `zzll`      | U edges oriented and opposite the right ones, U corners random                                                        | `neutrality`                         |
+| `2gll`      | U edges oriented, U corners only twisted                                                                              | `neutrality`                         |
+| `ttll`      | All pieces oriented; the last slot's corner is in the last layer, and a U corner in the slot                          | `cases`, `neutrality`                |
+| `sbrx`      | Roux second block: left 1x2x3 block solved                                                                            | `neutrality`                         |
+| `cmll`      | Both Roux blocks solved, U corners follow the case, last six edges random                                             | `cases`, `neutrality`                |
+| `lse`       | Roux last six edges: everything else solved, up to AUF                                                                | `neutrality`                         |
+| `eoline`    | ZZ after the EOLine: all edges oriented, DF and DB solved                                                             | `neutrality`                         |
+| `eocross`   | ZZ after the EOCross: all edges oriented, cross solved                                                                | `neutrality`                         |
+| `mt3qb`     | Mehta 3QB: DF, DL, DB, DLF and DBL solved                                                                             | `neutrality`                         |
+| `mteole`    | Mehta EOLE: as `mt3qb`, with three of the four middle-layer edges solved                                              | `neutrality`                         |
+| `mttdr`     | Mehta TDR: as `mt3qb`, with the middle layer solved and all edges oriented                                            | `neutrality`                         |
+| `mt6cp`     | Mehta 6CP: as `mttdr`, with all corners oriented                                                                      | `neutrality`                         |
+| `mtl5ep`    | Mehta L5EP: only DR and the U edges permuted                                                                          | `neutrality`                         |
+| `mtcdrll`   | Mehta CDRLL: U corners random, DR and the U edges permuted                                                            | `neutrality`                         |
+| `2gen`      | Random state from R and U moves, using only those                                                                     |                                      |
+| `2genl`     | Random state from L and U moves, using only those                                                                     |                                      |
+| `half`      | Random state from half turns, using only those                                                                        |                                      |
+| `roux`      | Random state from M and U moves, using only those                                                                     |                                      |
+| `3gen_F`    | Random state that R, U and F moves can solve                                                                          |                                      |
+| `3gen_L`    | Random state that R, U and L moves can solve                                                                          |                                      |
+| `RrU`       | Random state that R, Rw and U moves can solve                                                                         |                                      |
+| `333drud`   | Random state that U, D, R2, L2, F2 and B2 can solve                                                                   |                                      |
+
+**Large move groups:** for `3gen_F`, `3gen_L`, `RrU` and `333drud`, the _state_ can be solved with the moves of the group, but the _scramble_ may turn any face.
+
+**Rotations at the end:** in `sbrx`, `cmll` and `lse` the M slice is offset at random, and in `mt3qb` and `mteole` the middle layer is. Those scrambles, and those of `RrU`, can end with a rotation of the whole cube, such as `x'`. Do it too.
+
+## Options
+
+- **`neutrality`**: the colours the practice state can be on, all equally likely. `"none"` (default) keeps it where the table says, `"y"` also turns the cube about its vertical axis (4 ways), `"yz"` also turns it upside down (8), and `"full"` uses all 24 rotations.
+- **`cases`**: the names of the cases to choose from. They are drawn by weight, so the mix is as in real solves. The default is every case, except that `pll`, `zbll` and `zbllx2` leave out `solved`, which needs nothing but AUF.
+- **`bottomCases`**: `cases` for the D layer of `zbllx2`. There, `cases` is for the U layer.
+- **`length`**: the most face turns that the cross (`easyc`, 0 to 8) or the cross and any one F2L pair (`easyxc`, 0 to 10) may need. With `neutrality`, that holds for the colour picked at random, not for all of them.
+- **`pieces`**: for `333custom`. The pieces in `permute` trade places, and those in `orient` are twisted or flipped wherever they end up. A selection that only allows the solved cube throws.
+- **`rng`**: your own [random source](#custom-random-source).
+
+```ts
+import { scramble } from "@xkalfdev/cube-kit";
+
 scramble("333custom", {
   pieces: { permute: ["UF", "UB", "UR"], orient: ["URF", "UFL"] },
 });
+scramble("zbllx2", { cases: ["Sune 12", "H 3"], bottomCases: ["T 1"] });
+scramble("cmll", { cases: ["Sune 1", "Anti-Sune 1"], neutrality: "y" });
 ```
 
-| Type                                                                    | Options besides `rng`                                                                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `333`, `333fm`, `edges`, `corners`                                      | none                                                                                       |
-| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient`                                |
-| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"`                                |
-| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                                                     |
-| `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights                       |
-| `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                                         |
-| `zbll`, `ttll`                                                          | `neutrality` and `cases`, as above                                                         |
-| `zbllx2`                                                                | `neutrality`, `cases` for the U layer and `bottomCases` for the D layer                    |
-| `easyc`, `easyxc`                                                       | `length` (required) and `neutrality`                                                       |
-| `2gen`, `2genl`, `half`, `roux`                                         | none; the scramble uses only the moves of the group                                        |
-| `3gen_F`, `3gen_L`, `RrU`, `333drud`                                    | none; the state is solvable with the moves of the group, but the scramble may use any face |
+Corners are named `URF`, `UFL`, `ULB`, `UBR`, `DFR`, `DLF`, `DBL` and `DRB`, and edges `UR`, `UF`, `UL`, `UB`, `DR`, `DF`, `DL`, `DB`, `FR`, `FL`, `BL` and `BR`.
 
-The Roux types `sbrx`, `cmll` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
+## Cases
 
-`ollCases` and `pllCases` list each case's name, weight and diagram, for building a case picker. The PLL cases
-also have arrows. They are in `scramblers.oll.cases` and `scramblers.pll.cases` too.
+Each list holds the cases of the types next to it. They are in `scramblers` too, as in `scramblers.pll.cases`.
 
-`collCases` and `cllCases` list the same 43 corner cases. Their diagrams differ in the edges: oriented for `coll`, grey for `cll` and `cmll`. The names are the group and a number, such as `Sune 1`:
+| List                    | For                   | Names                                                  |
+| ----------------------- | --------------------- | ------------------------------------------------------ |
+| `f2lCases`              | `lsll2`, `zbls`       | `1` to `41`, and `solved`                              |
+| `eolsCases`             | `eols`                | The 21 of `f2lCases` whose slot edge is oriented       |
+| `wvlsCases`             | `wvls`                | 27, such as `UUU` and `LUR`                            |
+| `vlsCases`              | `vls`                 | 216, such as `LUR` and `LUR-LB`                        |
+| `ollCases`              | `oll`                 | `1` to `57`, and `oriented`                            |
+| `pllCases`              | `pll`                 | The usual 21, such as `Aa` and `T`, and `solved`       |
+| `collCases`, `cllCases` | `coll`; `cll`, `cmll` | `Sune 1` to `L 6`, `adjacent`, `diagonal` and `solved` |
+| `zbllCases`             | `zbll`, `zbllx2`      | `Sune 1` to `L 72`, and the names of `pllCases`        |
+| `ttllCases`             | `ttll`                | `1` to `72`                                            |
 
-- The groups are `Sune`, `Anti-Sune`, `Pi`, `H`, `U`, `T` and `L`. Diagrams show them from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
-- The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H 4`.
-- The corners of `adjacent`, `diagonal` and `solved` are already oriented.
+A case has:
 
-Number 1 is always the case that can be solved with only R and U. Algorithm sheets number the cases of a group in different ways, so go by the diagram when comparing.
+- `name`: what you pass in `cases`. TypeScript knows all names, as `PllCaseName`, `ZbllCaseName` and so on.
+- `weight`: how often it comes up relative to the others in its list.
+- `diagram`: the colours of its stickers.
+- `arrows`, only in `pllCases`: which pieces have to move.
 
-`zbllCases` and `ttllCases` do the same for ZBLL and TTLL. ZBLL cases are named after how the corners are twisted, with a number: `Sune`, `Anti-Sune`, `Pi`, `U`, `T` and `L` go from 1 to 72 and `H` from 1 to 40, as in `Sune 12`. Those with oriented corners have their PLL names. TTLL cases are `1` to `72`. The numbers are specific to this package; `ZbllCaseName` and `TtllCaseName` describe how they are assigned. In TTLL diagrams, the corner with a `U` sticker on top is the one that belongs in the slot below it, and the last-layer corner that isn't shown is in that slot.
+### Case names
 
-The last-slot types have cases too:
+- **F2L** cases are numbered as on [SpeedCubeDB](https://www.speedcubedb.com/a/3x3/F2L), and **OLL** cases have their usual numbers.
+- **COLL, CLL and CMLL** cases are named by how the corners are twisted, and a number.
+  - `Sune`, `Anti-Sune`, `Pi`, `H`, `U`, `T` and `L` are shown from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
+  - The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H 4`.
+  - Number 1 is always the case that R and U moves alone can solve.
+  - The corners of `adjacent`, `diagonal` and `solved` are already oriented.
+- **ZBLL** cases are named by the same twists, but have numbers of their own: 1 to 72, and 1 to 40 for `H`. `Sune 1` of ZBLL is not the `Sune 1` of COLL. If the corners are oriented, a case has its PLL name.
+- **Winter Variation** cases: hold the pair at UF and UFL, ready for `R U' R'`. The letters are the faces where the corners ULB, UBR and URF show the last-layer colour, so `UUU` has all three oriented.
+- **VLS** cases are named the same way, followed by the sides of the flipped edges, if any. `LUR-LB` is `LUR` with UL and UB flipped.
 
-- `f2lCases`, for `lsll2` and `zbls`: `"1"` to `"41"` as numbered by [SpeedCubeDB](https://www.speedcubedb.com/a/3x3/F2L), and `"solved"`. `eolsCases` has the 21 of them whose slot edge is oriented. Their diagrams are 27 stickers: the U, F and R faces, in reading order.
-- `wvlsCases`: hold the pair at UF and UFL, ready for `R U' R'`. The letters are the faces where the corners ULB, UBR and URF show the last-layer colour, so `"UUU"` has all three oriented.
-- `vlsCases`: the same names, followed by the sides of the flipped edges, if any. `"LUR-LB"` is `"LUR"` with UL and UB flipped.
+Sheets and trainers number COLL, ZBLL and TTLL cases in different ways. The numbers here are specific to this package, so go by the diagram when comparing. The comments on `ZbllCaseName` and `TtllCaseName` say how to work out a number.
 
-`length` is the most face turns that the cross (`easyc`, 0 to 8) or the cross and any one F2L pair (`easyxc`, 0 to 10) may need. With `neutrality`, that holds for the colour picked at random, not for all of them.
+### Diagrams
 
-The first call also builds the solver's tables, which takes a few hundred milliseconds. The first `easyc` or `easyxc` scramble also builds a table of crosses, which takes about 60 ms and 1 MB.
+A diagram is a string with one letter per sticker. `U`, `R`, `F`, `D`, `L` and `B` are the colours of those faces on a solved cube, and `G` is grey, for stickers that don't matter.
 
-To run the tests:
+The cube is seen with the cross colour underneath, so the last layer has colour `D`. With F in front, the right side is then `L`. A scramble without `neutrality` leaves the last layer on U instead: swap `U` with `D` and `R` with `L` to draw it in those colours.
+
+Last-layer diagrams have 21 stickers: the top face in reading order, then the top row of each side, from left to right as seen when facing that side.
+
+```text
+         17 16 15          back
+      18  0  1  2 14
+left  19  3  4  5 13  right
+      20  6  7  8 12
+          9 10 11          front
+```
+
+The diagrams in `f2lCases` and `eolsCases` have 27 stickers: all nine of the top, front and right faces, in that order and each in reading order.
+
+In `ttllCases`, the corner with a `U` sticker on top belongs in the slot below it. The last-layer corner that isn't shown is in that slot.
+
+Each pair in `arrows` is `[from, to]`: the piece at sticker `from` belongs at sticker `to`. Two pieces that swap have a pair in each direction. This draws a last-layer diagram as SVG:
+
+```ts
+import { pllCases, type PllCase } from "@xkalfdev/cube-kit";
+
+const COLOURS: Record<string, string> = {
+  ...{ U: "white", R: "red", F: "green" },
+  ...{ D: "yellow", L: "orange", B: "blue", G: "lightgrey" },
+};
+
+/** The column and row of each sticker, in the order of the diagram. */
+const PLACES = [
+  ...[1, 2, 3].flatMap((y) => [1, 2, 3].map((x) => ({ x, y }))), // top
+  ...[1, 2, 3].map((x) => ({ x, y: 4 })), // front
+  ...[3, 2, 1].map((y) => ({ x: 4, y })), // right
+  ...[3, 2, 1].map((x) => ({ x, y: 0 })), // back
+  ...[1, 2, 3].map((y) => ({ x: 0, y })), // left
+];
+
+function drawLastLayer(
+  diagram: string,
+  arrows: PllCase["arrows"] = [],
+): string {
+  const stickers = PLACES.map(
+    ({ x, y }, i) =>
+      `<rect x="${x}" y="${y}" width="1" height="1" fill="${COLOURS[diagram.charAt(i)]}" stroke="black" stroke-width="0.05" />`,
+  );
+  const lines = arrows.map(([from, to]) => {
+    const [a, b] = [PLACES[from]!, PLACES[to]!];
+    return `<line x1="${a.x + 0.5}" y1="${a.y + 0.5}" x2="${b.x + 0.5}" y2="${b.y + 0.5}" stroke="black" stroke-width="0.08" marker-end="url(#head)" />`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.1 -0.1 5.2 5.2">
+    <marker id="head" viewBox="0 0 4 4" refX="4" refY="2" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 4 2 0 4z" /></marker>
+    ${[...stickers, ...lines].join("\n    ")}
+  </svg>`;
+}
+
+const svgs = pllCases.map(({ diagram, arrows }) =>
+  drawLastLayer(diagram, arrows),
+);
+```
+
+## The first call
+
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds.
+
+In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
+
+```js
+// worker.js
+import { scramble } from "@xkalfdev/cube-kit";
+
+onmessage = ({ data: [type, options] }) => {
+  postMessage(scramble(type, options));
+};
+```
+
+```js
+// main.js
+const worker = new Worker(new URL("./worker.js", import.meta.url), {
+  type: "module",
+});
+worker.onmessage = ({ data }) => {
+  document.body.textContent = data;
+};
+worker.postMessage(["pll", { cases: ["T", "Ja"] }]);
+```
+
+Bundlers such as Vite recognise this form and resolve the import. An `rng` can't be sent to a worker, as it is a function; create it in the worker.
+
+## Custom random source
+
+By default, randomness comes from `crypto.getRandomValues`. Pass `rng`, a function that returns numbers from 0 up to but not including 1 like `Math.random`, to use another source. With a seeded one, you get the same scrambles every time:
+
+```ts
+import { scramble } from "@xkalfdev/cube-kit";
+
+/** Mulberry32, a small seeded generator. */
+function seeded(seed: number): () => number {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+const first = scramble("333", { rng: seeded(1) });
+const second = scramble("333", { rng: seeded(1) });
+if (first !== second) throw new Error("The same seed gives the same scramble");
+```
+
+A seed can give other scrambles in another version of this package.
+
+## Licence
+
+[MIT](./LICENSE). The solver is ported from [min2phase](https://github.com/cs0x7f/min2phase) by Chen Shuang, used under the MIT licence.
+
+## Contributing
+
+This project uses [Bun](https://bun.com) 1.5 or later.
 
 ```bash
+bun install
 bun test
+bun check # types
+bun lint
+bun fmt
 ```
 
-To type check:
-
-```bash
-bun check
-```
-
-Run `bun lint` to find problems in the code and `bun fmt` to format it.
-
-This project was created using `bun init` in bun v1.5.0. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+To run from source, import `scramble` from `./src/index`. `bun run build` writes the package to `dist`, and `bun run check-package` packs it, installs it in an empty project and tries it there, including the TypeScript examples above.

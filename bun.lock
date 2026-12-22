@@ -3,11 +3,9 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "cube-kit",
+      "name": "@xkalfdev/cube-kit",
       "devDependencies": {
         "@types/bun": "latest",
-      },
-      "peerDependencies": {
         "typescript": "^7",
       },
     },
