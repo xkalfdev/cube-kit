@@ -87,11 +87,6 @@ Every type accepts `rng`. The other options are [explained below](#options).
 | `3gen_L`    | Random state that R, U and L moves can solve                                                                          |                                      |
 | `RrU`       | Random state that R, Rw and U moves can solve                                                                         |                                      |
 | `333drud`   | Random state that U, D, R2, L2, F2 and B2 can solve                                                                   |                                      |
-| `555`       | 5x5x5: 60 random moves. `Rw` turns the two layers on the right, and so on                                             |                                      |
-| `666`       | 6x6x6: 80 random moves. `Rw` turns two layers and `3Rw` three, and so on                                              |                                      |
-| `777`       | 7x7x7: 100 random moves, written as for `666`                                                                         |                                      |
-| `222`       | 2x2x2: any state at least 4 moves from solved, all equally likely, as exactly 11 moves of U, R and F                  |                                      |
-| `minx`      | Megaminx: 7 rows of random `R++`, `R--`, `D++` and `D--` moves, each closed by `U` or `U'`                            |                                      |
 
 **Large move groups:** for `3gen_F`, `3gen_L`, `RrU` and `333drud`, the _state_ can be solved with the moves of the group, but the _scramble_ may turn any face.
 
@@ -101,9 +96,14 @@ Every type accepts `rng`. The other options are [explained below](#options).
 
 These types take only `rng`.
 
-| Type    | What the scramble gives                                          | Notation                                                                                      |
-| ------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `clock` | Clock: any state that needs at least 2 moves, all equally likely | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
+| Type    | What the scramble gives                                           | Notation                                                                                      |
+| ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `222`   | 2x2x2: any state at least 4 moves from solved, all equally likely | Exactly 11 moves of U, R and F                                                                |
+| `555`   | 5x5x5: 60 random moves                                            | `Rw` turns the two layers on the right, and so on                                             |
+| `666`   | 6x6x6: 80 random moves                                            | `Rw` turns two layers and `3Rw` three, and so on                                              |
+| `777`   | 7x7x7: 100 random moves                                           | As for `666`                                                                                  |
+| `clock` | Clock: any state that needs at least 2 moves, all equally likely  | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
+| `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
 
 #### Clock
 
@@ -112,7 +112,10 @@ Hold the puzzle with 12 o'clock on top and either side in front, with all pins d
 - `UR`, `DR`, `DL` and `UL` push up the pin in that corner, `U`, `R`, `D` and `L` the two on that side, and `ALL` all four.
 - The number is how many hours to turn a wheel next to a pin that is up: clockwise for `+`, counter-clockwise for `-`. Then push all pins down again. `0+` means no turn, so you can skip that move. It is written so that every scramble has the same 14 turns.
 - `y2` turns the puzzle around, with 12 o'clock still on top. Then push all pins down on the side that is now in front.
-**Megaminx:** the notation of `minx` is that of the WCA. Hold the puzzle with one face on top (`U`) and one in front.
+
+#### Megaminx
+
+Hold the puzzle with one face on top (`U`) and one in front.
 
 - `R++` turns everything but the left face's layer by 144 degrees, clockwise as seen from the right. `D++` turns everything but the top layer by 144 degrees, clockwise as seen from below. `R--` and `D--` go the other way. The three pieces where the top meets the left face stay in place in all four.
 - `U` and `U'` turn the top layer by 72 degrees, clockwise and counter-clockwise. As in official scrambles, a row ends with `U` after `D++` and with `U'` after `D--`.
