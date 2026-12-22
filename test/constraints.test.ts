@@ -439,7 +439,10 @@ describe("options", () => {
       }
     });
     expect(neutral.sort()).toEqual(
-      ["2gll", "ell", "eocross", "eoline", "f2l", "ll", "zzll"].sort(),
+      [
+        ...["2gll", "ell", "eocross", "eoline", "f2l", "ll", "oll", "pll"],
+        "zzll",
+      ].sort(),
     );
   });
 
@@ -479,6 +482,8 @@ test("each type has a named function and an entry in the record", () => {
     "2gll": cubeKit.scramble2gll,
     eoline: cubeKit.scrambleEoline,
     eocross: cubeKit.scrambleEocross,
+    oll: cubeKit.scrambleOll,
+    pll: cubeKit.scramblePll,
   } satisfies Record<ScrambleType, unknown>;
   expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
   for (const type of Object.keys(scramblers) as ScrambleType[])

@@ -1,3 +1,4 @@
+import { pickCase, U_TURNS, type CaseState } from "./cases";
 import { randomCube, type Constraints, type RandomPieces } from "./constraints";
 import {
   equalCubes,
@@ -6,6 +7,8 @@ import {
   SOLVED,
   type Cube,
 } from "./cube";
+import { OLL_STATES, ollCases } from "./oll";
+import { PLL_STATES, pllCases } from "./pll";
 import { cryptoRng, randomInt, type Rng } from "./random";
 import { FACES, generate } from "./solver";
 import { getTables } from "./tables";
@@ -98,9 +101,12 @@ const fixedScrambler =
     return generate(drawCube((r) => randomCube(r, constraints), rng)).join(" ");
   };
 
-/** The scrambler of a practice step, which can be put on random colours. */
+/**
+ * The scrambler of a practice step, which can be put on random colours. With `aufOnly`, `draw` gives cubes
+ * that are one U turn from solved, and they are scrambled the long way round.
+ */
 const neutralScrambler =
-  (draw: (rng: Rng) => Cube) =>
+  (draw: (rng: Rng) => Cube, { aufOnly = false } = {}) =>
   (options: NeutralOptions = {}): string => {
     checkKeys(options, ["rng", "neutrality"]);
     const { rng = cryptoRng, neutrality = "none" } = options;
@@ -108,11 +114,50 @@ const neutralScrambler =
       throw new Error(
         `Unknown neutrality "${neutrality}". Use one of: ${Object.keys(ROTATIONS).join(", ")}`,
       );
-    const moves = generate(drawCube(draw, rng));
+    const moves = aufOnly
+      ? generate(draw(rng), { avoidFirst: "UD" })
+      : generate(drawCube(draw, rng));
     const rotations = ROTATIONS[neutrality];
     return recolour(moves, rotations[randomInt(rng, rotations.length)]!).join(
       " ",
     );
+  };
+
+/** Options of the types that practise chosen cases. */
+export interface CaseOptions<Name extends string> extends NeutralOptions {
+  /** The cases to choose from, by their weights. Defaults to all, except one that needs nothing but AUF. */
+  cases?: readonly Name[];
+}
+
+/**
+ * The scrambler of a type with cases: one of `states` from a random angle, with the pieces in `random` random
+ * as well. `aufOnly` names the case that needs nothing but AUF, which only appears on request.
+ */
+const caseScrambler =
+  <Name extends string>(
+    states: readonly CaseState<Name>[],
+    random: Constraints = {},
+    aufOnly?: Name,
+  ) =>
+  (options: CaseOptions<Name> = {}): string => {
+    checkKeys(options, ["rng", "neutrality", "cases"]);
+    const {
+      cases = states.map(({ info }) => info.name).filter((n) => n !== aufOnly),
+      ...rest
+    } = options;
+    // Outside `draw`, so that drawing again for a trivial cube doesn't favour the other cases.
+    const { info, cube } = pickCase(rest.rng ?? cryptoRng, states, cases);
+    if (info.name === aufOnly)
+      return neutralScrambler((rng) => U_TURNS[1 + randomInt(rng, 3)]!, {
+        aufOnly: true,
+      })(rest);
+    return neutralScrambler((rng) =>
+      randomCube(rng, {
+        ...random,
+        start: multiplyCubes(U_TURNS[randomInt(rng, 4)]!, cube),
+        auf: true,
+      }),
+    )(rest);
   };
 
 // Corners and edges are numbered as in `Orbit`: the U layer comes first.
@@ -286,7 +331,16 @@ export const scrambleEocross = neutralScrambler((rng) =>
   }),
 );
 
-/** Every scramble type, keyed by name. */
+/** `oll`: last-layer orientation follows the case, permutation random. */
+export const scrambleOll = caseScrambler(OLL_STATES, {
+  corners: { permute: U_LAYER },
+  edges: { permute: U_LAYER },
+});
+
+/** `pll`: last layer oriented, permutation follows the case, up to AUF. */
+export const scramblePll = caseScrambler(PLL_STATES, {}, "solved");
+
+/** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
   "333": { scramble: scramble333 },
   "333fm": { scramble: scramble333fm },
@@ -300,6 +354,8 @@ export const scramblers = {
   "2gll": { scramble: scramble2gll },
   eoline: { scramble: scrambleEoline },
   eocross: { scramble: scrambleEocross },
+  oll: { scramble: scrambleOll, cases: ollCases },
+  pll: { scramble: scramblePll, cases: pllCases },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

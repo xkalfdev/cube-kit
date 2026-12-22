@@ -48,6 +48,9 @@ describe("simulator agrees with well-known cube facts", () => {
 
   test.each([
     ["Rw", "L x"],
+    ["Lw", "R x'"],
+    ["Fw", "B z"],
+    ["Uw", "D y"],
     ["M", "R L' x'"],
     ["x U x'", "F"],
     ["y F y'", "R"],

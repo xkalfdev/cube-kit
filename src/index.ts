@@ -1,3 +1,6 @@
+export type { Case } from "./cases";
+export { ollCases, type OllCaseName } from "./oll";
+export { pllCases, type PllCase, type PllCaseName } from "./pll";
 export type { Rng } from "./random";
 export {
   scramble,
@@ -12,8 +15,11 @@ export {
   scrambleEoline,
   scrambleF2l,
   scrambleLl,
+  scrambleOll,
+  scramblePll,
   scramblers,
   scrambleZzll,
+  type CaseOptions,
   type CustomOptions,
   type Neutrality,
   type NeutralOptions,
