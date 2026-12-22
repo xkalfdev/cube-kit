@@ -1,5 +1,6 @@
 import { pickCase, U_TURNS, type CaseState } from "./cases";
 import { randomCube, type Constraints, type RandomPieces } from "./constraints";
+import { CLL_STATES, cllCases, COLL_STATES, collCases } from "./corner-cases";
 import {
   equalCubes,
   invertCube,
@@ -7,7 +8,7 @@ import {
   SOLVED,
   type Cube,
 } from "./cube";
-import { rotationLike, type Draw } from "./offsets";
+import { rotationLike, withOffset, type Draw } from "./offsets";
 import { OLL_STATES, ollCases } from "./oll";
 import { PLL_STATES, pllCases } from "./pll";
 import { cryptoRng, randomInt, type Rng } from "./random";
@@ -146,12 +147,14 @@ export interface CaseOptions<Name extends string> extends NeutralOptions {
 /**
  * The scrambler of a type with cases: one of `states` from a random angle, with the pieces in `random` random
  * as well. `aufOnly` names the case that needs nothing but AUF, which only appears on request.
+ * `slice` is offset at the end.
  */
 const caseScrambler =
   <Name extends string>(
     states: readonly CaseState<Name>[],
     random: Constraints = {},
     aufOnly?: Name,
+    slice?: "M",
   ) =>
   (options: CaseOptions<Name> = {}): string => {
     checkKeys(options, ["rng", "neutrality", "cases"]);
@@ -165,13 +168,13 @@ const caseScrambler =
       return neutralScrambler((rng) => U_TURNS[1 + randomInt(rng, 3)]!, {
         aufOnly: true,
       })(rest);
-    return neutralScrambler((rng) =>
+    const draw = (rng: Rng): Cube =>
       randomCube(rng, {
         ...random,
         start: multiplyCubes(U_TURNS[randomInt(rng, 4)]!, cube),
         auf: true,
-      }),
-    )(rest);
+      });
+    return neutralScrambler(slice ? withOffset(draw, slice) : draw)(rest);
   };
 
 // Corners and edges are numbered as in `Orbit`: the U layer comes first.
@@ -378,6 +381,22 @@ export const scrambleOll = caseScrambler(OLL_STATES, {
 /** `pll`: last layer oriented, permutation follows the case, up to AUF. */
 export const scramblePll = caseScrambler(PLL_STATES, {}, "solved");
 
+/** `coll`: U corners follow the case, U edges oriented but permuted. */
+export const scrambleColl = caseScrambler(COLL_STATES, {
+  edges: { permute: U_LAYER },
+});
+
+/** `cll`: U corners follow the case, U edges random. */
+export const scrambleCll = caseScrambler(CLL_STATES, { edges: free(U_LAYER) });
+
+/** `cmll`: Roux blocks solved, U corners follow the case, last six edges random, plus M offset. */
+export const scrambleCmll = caseScrambler(
+  CLL_STATES,
+  { edges: free([...U_LAYER, 5, 7]) },
+  undefined,
+  "M",
+);
+
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
   "333": { scramble: scramble333 },
@@ -402,6 +421,9 @@ export const scramblers = {
   mtcdrll: { scramble: scrambleMtcdrll },
   oll: { scramble: scrambleOll, cases: ollCases },
   pll: { scramble: scramblePll, cases: pllCases },
+  coll: { scramble: scrambleColl, cases: collCases },
+  cll: { scramble: scrambleCll, cases: cllCases },
+  cmll: { scramble: scrambleCmll, cases: cllCases },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

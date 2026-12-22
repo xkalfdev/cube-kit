@@ -1,4 +1,5 @@
 export type { Case } from "./cases";
+export { cllCases, collCases, type CornerCaseName } from "./corner-cases";
 export { ollCases, type OllCaseName } from "./oll";
 export { pllCases, type PllCase, type PllCaseName } from "./pll";
 export type { Rng } from "./random";
@@ -8,6 +9,9 @@ export {
   scramble333,
   scramble333custom,
   scramble333fm,
+  scrambleCll,
+  scrambleCmll,
+  scrambleColl,
   scrambleCorners,
   scrambleEdges,
   scrambleEll,
