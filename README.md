@@ -39,10 +39,10 @@ The Roux types `sbrx`, `cmll` and `lse` offset the M slice at random, and the Me
 `ollCases` and `pllCases` list each case's name, weight and diagram, for building a case picker. The PLL cases
 also have arrows. They are in `scramblers.oll.cases` and `scramblers.pll.cases` too.
 
-`collCases` and `cllCases` list the same 43 corner cases. Their diagrams differ in the edges: oriented for `coll`, grey for `cll` and `cmll`. The names are the group and a number:
+`collCases` and `cllCases` list the same 43 corner cases. Their diagrams differ in the edges: oriented for `coll`, grey for `cll` and `cmll`. The names are the group and a number, such as `Sune 1`:
 
-- The groups are `S` (Sune), `AS` (Anti-Sune), `Pi`, `H`, `U`, `T` and `L`. Diagrams show them from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
-- The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H4`.
+- The groups are `Sune`, `Anti-Sune`, `Pi`, `H`, `U`, `T` and `L`. Diagrams show them from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
+- The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H 4`.
 - The corners of `adjacent`, `diagonal` and `solved` are already oriented.
 
 Number 1 is always the case that can be solved with only R and U. Algorithm sheets number the cases of a group in different ways, so go by the diagram when comparing.
