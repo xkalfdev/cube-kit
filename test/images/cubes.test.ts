@@ -8,7 +8,7 @@ import {
 import * as cube3 from "../333/simulator";
 import { box, type Place } from "../box-simulator";
 import { inFreshProcess, seeded, times } from "../helpers";
-import { gridOf } from "./svg";
+import { gridOf, shapesOf, steps } from "./svg";
 
 /** The colours of official WCA scramble images, by the face that has them when solved. */
 const LETTERS = {
@@ -256,21 +256,58 @@ describe("the SVG", () => {
     expect(/^<svg[^>]*>/.exec(svg)![0]).not.toMatch(/ (width|height|style)=/);
   });
 
-  test("shows everything, with nothing outside of its viewBox", () => {
-    for (const [type] of SIZES) {
+  test.each(SIZES)(
+    "%s: stickers are squares side by side, with a small gap between faces",
+    (type, layers) => {
+      const shapes = shapesOf(drawScramble(type, "R U2 F' x"));
+      for (const { corners } of shapes) {
+        expect(corners).toHaveLength(4);
+        const sides = corners.map(([x, y], i) => {
+          const [nextX, nextY] = corners[(i + 1) % 4]!;
+          return [nextX - x, nextY - y] as const;
+        });
+        sides.forEach(([x, y], i) => {
+          const [nextX, nextY] = sides[(i + 1) % 4]!;
+          expect(Math.hypot(x, y)).toBeCloseTo(1, 2);
+          expect(x * nextX + y * nextY).toBeCloseTo(0, 2);
+        });
+      }
+      for (const [axis, faces] of [
+        ["x", 4],
+        ["y", 3],
+      ] as const) {
+        const middles = steps(shapes.map((shape) => shape[axis]));
+        expect(middles).toHaveLength(faces * layers);
+        const gaps = middles.slice(1).map((at, i) => at - middles[i]! - 1);
+        const between = gaps.filter((_, i) => (i + 1) % layers === 0);
+        const within = gaps.filter((_, i) => (i + 1) % layers !== 0);
+        for (const gap of within) expect(gap).toBeCloseTo(0, 2);
+        for (const gap of between) {
+          expect(gap).toBeCloseTo(between[0]!, 2);
+          expect(gap > 0 && gap < layers / 4).toBe(true);
+        }
+      }
+    },
+  );
+
+  test.each(SIZES)(
+    "%s: the viewBox just fits the stickers and their outlines",
+    (type) => {
       const svg = drawScramble(type, "R U");
+      const outline = Number(/stroke-width="([^"]*)"/.exec(svg)![1]);
+      expect(outline > 0 && outline < 0.2).toBe(true);
       const [x, y, width, height] = /viewBox="([^"]*)"/
         .exec(svg)![1]!
         .split(" ")
         .map(Number) as [number, number, number, number];
-      for (const [, points = ""] of svg.matchAll(/points="([^"]*)"/g))
-        for (const point of points.split(" ")) {
-          const [px, py] = point.split(",").map(Number) as [number, number];
-          expect(px > x && px < x + width).toBe(true);
-          expect(py > y && py < y + height).toBe(true);
-        }
-    }
-  });
+      const corners = shapesOf(svg).flatMap((shape) => shape.corners);
+      const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+      expect(Math.min(...xs) - x).toBeCloseTo(outline / 2, 2);
+      expect(Math.min(...ys) - y).toBeCloseTo(outline / 2, 2);
+      expect(x + width - Math.max(...xs)).toBeCloseTo(outline / 2, 2);
+      expect(y + height - Math.max(...ys)).toBeCloseTo(outline / 2, 2);
+    },
+  );
 
   test("has a label for screen readers", () => {
     expect(drawScramble("pll", " R  U' ")).toContain(

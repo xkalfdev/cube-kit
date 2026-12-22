@@ -62,6 +62,10 @@ _Avoid_: Subset, subgroup
 A corner or an edge, named by the faces it belongs to, such as `URF`. Centres are not pieces.
 _Avoid_: Cubie, sticker
 
+**Sticker**:
+One coloured side of a piece or centre.
+_Avoid_: Facelet, tile
+
 **Orientation**:
 How a piece is twisted or flipped in its place, regardless of which place that is.
 _Avoid_: Rotation

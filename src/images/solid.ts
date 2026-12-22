@@ -21,7 +21,7 @@ export interface Turn {
   /** In parts of a full turn, such as 1/4. */
   readonly by: number;
   /** Which stickers turn, by how far along the axis their middle is. */
-  readonly moves: (height: number) => boolean;
+  readonly includes: (height: number) => boolean;
 }
 
 /** Where a net shows a face, and how the face is turned there. */
@@ -58,10 +58,10 @@ function rotate(v: Vector, axis: Vector, angle: number): Vector {
 
 export const turn = <Face extends string>(
   stickers: readonly Sticker<Face>[],
-  { axis, by, moves }: Turn,
+  { axis, by, includes }: Turn,
 ): readonly Sticker<Face>[] =>
   stickers.map((sticker) =>
-    moves(dot(middleOf(sticker.corners), axis))
+    includes(dot(middleOf(sticker.corners), axis))
       ? {
           colour: sticker.colour,
           corners: sticker.corners.map((corner) =>

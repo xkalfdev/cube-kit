@@ -55,20 +55,19 @@ const LIKE: Readonly<Record<string, CubeFace>> = {
 /** Reads one move, or gives nothing if a cube with this many layers doesn't have it. */
 function parse(move: string, layers: number): Turn | undefined {
   const [, count, name = "", wide, suffix] =
-    /^([1-9]\d*(?=.w))?([URFDLBxyzM])((?<=[URFDLB])w)?([2'])?$/.exec(move) ??
-    [];
+    /^([1-9]\d*(?=.w))?([URFDLBxyzM])(w)?([2'])?$/.exec(move) ?? [];
   const { normal: axis } = FACES[LIKE[name] ?? (name as CubeFace)] ?? {};
-  if (!axis) return undefined;
+  if (!axis || (wide && name in LIKE)) return undefined;
   const by = suffix === "2" ? 1 / 2 : suffix === "'" ? 3 / 4 : 1 / 4;
   if (name === "M")
     return layers === 3
-      ? { axis, by, moves: (height) => Math.abs(height) < 1 / 2 }
+      ? { axis, by, includes: (height) => Math.abs(height) < 1 / 2 }
       : undefined;
-  if (name in LIKE) return { axis, by, moves: () => true };
+  if (name in LIKE) return { axis, by, includes: () => true };
   const turning = wide ? Number(count ?? 2) : 1;
   // A wide move leaves at least one layer in place.
   if (wide && (turning < 2 || turning >= layers)) return undefined;
-  return { axis, by, moves: (height) => height > layers / 2 - turning };
+  return { axis, by, includes: (height) => height > layers / 2 - turning };
 }
 
 /** What to write instead of a move that this cube doesn't have. */

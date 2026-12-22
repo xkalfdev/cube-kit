@@ -1,4 +1,4 @@
-/** What every scrambler shares: checking its options and drawing again when a draw is no use. */
+/** Checking options, and what every scrambler shares: drawing again when a draw is no use. */
 import { cryptoRng, type Rng } from "./random";
 
 /** Options every scramble type accepts. */
