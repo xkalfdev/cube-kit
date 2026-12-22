@@ -13,19 +13,24 @@ import { scramble } from "./src/index";
 
 scramble("333"); // random-state scramble, at most 21 face turns
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
+scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
 scramble("333custom", {
   pieces: { permute: ["UF", "UB", "UR"], orient: ["URF", "UFL"] },
 });
 ```
 
-| Type                                                                    | Options besides `rng`                                       |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `333`, `333fm`, `edges`, `corners`                                      | none                                                        |
-| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient` |
-| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"` |
-| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                      |
+| Type                                                                    | Options besides `rng`                                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `333`, `333fm`, `edges`, `corners`                                      | none                                                                 |
+| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient`          |
+| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"`          |
+| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                               |
+| `oll`, `pll`                                                            | `neutrality` and `cases`: the names to choose from, by their weights |
 
 The Roux types `sbrx` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
+
+`ollCases` and `pllCases` list each case's name, weight and diagram, for building a case picker. The PLL cases
+also have arrows. They are in `scramblers.oll.cases` and `scramblers.pll.cases` too.
 
 The first call also builds the solver's tables, which takes a few hundred milliseconds.
 
