@@ -67,6 +67,18 @@ export const PHASE2_MOVES: readonly number[] = [
   0, 1, 2, 9, 10, 11, 4, 13, 7, 16,
 ];
 
+/** Row length of the phase 1 move tables, which cover every move. */
+export const PHASE1_MOVE_COUNT = FACE_TURNS.length * 3;
+/** Row length of the phase 2 move tables, which cover `PHASE2_MOVES`. */
+export const PHASE2_MOVE_COUNT = PHASE2_MOVES.length;
+
+/**
+ * Each phase's pruning tables are shrunk by 2 ** bits symmetries; see `buildSymmetries`. A symmetry index is
+ * packed into the low bits of a `classOf` entry, and of an index into a conjugate table.
+ */
+export const PHASE1_SYMMETRY_BITS = 3;
+export const PHASE2_SYMMETRY_BITS = 4;
+
 type Kind = keyof Cube;
 
 /** A symmetry of the cube with its inverse. Reflections also reverse the direction of corner twists. */
@@ -264,7 +276,7 @@ function cornerLocationAndParityCoordinate(): Coordinate {
 }
 
 /** All 18 face turns as cubes. */
-export function buildMoveCubes(): Cube[] {
+function buildMoveCubes(): Cube[] {
   return FACE_TURNS.flatMap((turn) => {
     const half = multiplyCubes(turn, turn);
     return [turn, half, multiplyCubes(half, turn)];
@@ -356,9 +368,25 @@ function buildClasses(
 }
 
 /**
- * Lower bounds on the moves needed to bring two coordinates to 0 together, found breadth-first.
- * Look up with `pruning[class * rawSize + conjugated raw coordinate]`.
+ * Where a pruning table keeps a pair of coordinates: `packedClass` is the `classOf` entry of the first, `raw`
+ * is the second. Both are conjugated by the symmetry that takes the first to its class's representative.
+ *
+ * A plain function over flat arrays because the search spends most of its time here; closures that hide the
+ * layout were over 50% slower.
  */
+export function pruningIndex(
+  packedClass: number,
+  raw: number,
+  rawConjugates: Uint16Array,
+  rawSize: number,
+  symmetryBits: number,
+): number {
+  const symmetry = packedClass & ((1 << symmetryBits) - 1);
+  const conjugated = rawConjugates[(raw << symmetryBits) | symmetry]!;
+  return (packedClass >> symmetryBits) * rawSize + conjugated;
+}
+
+/** Lower bounds on the moves needed to bring two coordinates to 0 together, found breadth-first. */
 function buildPruningTable(
   { representatives, classOf, stabilisers }: SymmetryClasses,
   classMoves: Uint16Array,
@@ -367,7 +395,7 @@ function buildPruningTable(
   moveCount: number,
 ): Uint8Array {
   const rawSize = rawMoves.length / moveCount;
-  const symmetryCount = rawConjugates.length / rawSize;
+  const symmetryBits = Math.log2(rawConjugates.length / rawSize);
   const unseen = 0xff;
   const table = new Uint8Array(representatives.length * rawSize).fill(unseen);
   table[0] = 0;
@@ -379,16 +407,20 @@ function buildPruningTable(
       const raw = entry % rawSize;
       const row = representatives[(entry - raw) / rawSize]! * moveCount;
       for (let m = 0; m < moveCount; m++) {
-        const moved = classOf[classMoves[row + m]!]!;
-        const s = moved % symmetryCount;
-        const cls = (moved - s) / symmetryCount;
-        const movedRaw =
-          rawConjugates[rawMoves[raw * moveCount + m]! * symmetryCount + s]!;
-        if (table[cls * rawSize + movedRaw] !== unseen) continue;
+        const moved = pruningIndex(
+          classOf[classMoves[row + m]!]!,
+          rawMoves[raw * moveCount + m]!,
+          rawConjugates,
+          rawSize,
+          symmetryBits,
+        );
+        if (table[moved] !== unseen) continue;
+        const movedRaw = moved % rawSize;
+        const classStart = moved - movedRaw;
         // A representative with symmetry of its own reaches several equivalent entries at once.
-        for (const t of stabilisers[cls]!) {
+        for (const symmetry of stabilisers[classStart / rawSize]!) {
           const reached =
-            cls * rawSize + rawConjugates[movedRaw * symmetryCount + t]!;
+            classStart + rawConjugates[(movedRaw << symmetryBits) | symmetry]!;
           if (table[reached] !== unseen) continue;
           table[reached] = distance;
           next.push(reached);
@@ -401,12 +433,9 @@ function buildPruningTable(
 }
 
 function buildTables() {
-  const moveCubes = FACE_TURNS.flatMap((turn) => {
-    const half = multiplyCubes(turn, turn);
-    return [turn, half, multiplyCubes(half, turn)];
-  });
+  const moveCubes = buildMoveCubes();
   const symmetries = buildSymmetries();
-  const flipSafeSymmetries = symmetries.slice(0, 8);
+  const flipSafeSymmetries = symmetries.slice(0, 1 << PHASE1_SYMMETRY_BITS);
 
   const phase1 = (coordinate: Coordinate) => ({
     ...coordinate,
@@ -445,26 +474,27 @@ function buildTables() {
       twist.moves,
       slice.moves,
       slice.conjugates,
-      18,
+      PHASE1_MOVE_COUNT,
     ),
     flipSlicePruning: buildPruningTable(
       flipClasses,
       flip.moves,
       slice.moves,
       slice.conjugates,
-      18,
+      PHASE1_MOVE_COUNT,
     ),
     twistFlipPruning: buildPruningTable(
       twistClasses,
       twist.moves,
       flip.moves,
       flip.conjugates,
-      18,
+      PHASE1_MOVE_COUNT,
     ),
 
     cornerPerm,
     edgePerm,
     slicePerm,
+    cornerSet,
     cornerPermMoves,
     edgePermMoves,
     slicePermMoves,
@@ -481,14 +511,14 @@ function buildTables() {
       cornerPermMoves,
       slicePermMoves,
       slicePermConjugates,
-      10,
+      PHASE2_MOVE_COUNT,
     ),
     edgeCornerSetPruning: buildPruningTable(
       edgePermClasses,
       edgePermMoves,
       phase2Moves(cornerSet),
       cornerSetConjugates,
-      10,
+      PHASE2_MOVE_COUNT,
     ),
   };
 }

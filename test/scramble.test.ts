@@ -23,6 +23,33 @@ function seeded(seed: number): () => number {
   };
 }
 
+/**
+ * Random draws that make `333` sample a cube with the given permutations and nothing twisted or flipped.
+ *
+ * This follows the package's draw order: two Fisher-Yates shuffles from the last position down (corners, then
+ * edges), then orientations. If that order changes, the tests using it fail and this needs updating.
+ */
+function drawsFor(corners: number[], edges: number[]): number[] {
+  const shuffle = (target: number[]) => {
+    const current = target.map((_, i) => i);
+    const draws: number[] = [];
+    for (let i = target.length - 1; i > 0; i--) {
+      const j = current.indexOf(target[i]!);
+      [current[i], current[j]] = [current[j]!, current[i]!];
+      draws.push((j + 0.5) / (i + 1));
+    }
+    return draws;
+  };
+  const orientations = new Array<number>(7 + 11).fill(0);
+  return [...shuffle(corners), ...shuffle(edges), ...orientations];
+}
+
+/** Returns `draws` in turn, then carries on with `rest`. */
+function scripted(draws: number[], rest: () => number): () => number {
+  const queue = [...draws];
+  return () => queue.shift() ?? rest();
+}
+
 const FACE_TURNS = /^[URFDLB][2']?( [URFDLB][2']?)*$/;
 
 /** Whether some face turns twice with at most the opposite face turning in between, as in `R L R`. */
@@ -82,6 +109,36 @@ describe("scramble('333')", () => {
       expect(isOddPermutation(corners)).toBe(isOddPermutation(edges));
     }
   });
+
+  test.each([
+    [
+      "solved",
+      [0, 1, 2, 3, 4, 5, 6, 7],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    ],
+    [
+      "one U turn from solved",
+      [3, 0, 1, 2, 4, 5, 6, 7],
+      [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11],
+    ],
+  ])("draws again when the cube is %s", (_, corners, edges) => {
+    // Equal to the fallback's own scramble only if exactly the scripted cube was thrown away.
+    const redrawn = scramble("333", {
+      rng: scripted(drawsFor(corners, edges), seeded(7)),
+    });
+    expect(redrawn).toBe(scramble("333", { rng: seeded(7) }));
+  });
+
+  // Too rare to meet by chance: for these seeds the solver passes over a 22-move answer before finding a
+  // shorter one, so they exceed 21 under any higher limit. Changing the sampling or search order would
+  // make them ordinary seeds; look for new ones then.
+  test.each([2798, 4109, 5628])(
+    "stays within 21 face turns for hard seed %i",
+    (seed) => {
+      const moves = scramble("333", { rng: seeded(seed) });
+      expect(moves.split(" ").length).toBeLessThanOrEqual(21);
+    },
+  );
 
   test("the same seed gives the same scramble, and different seeds differ", () => {
     expect(scramble("333", { rng: seeded(3) })).toBe(
@@ -167,5 +224,30 @@ describe("public API", () => {
     for (const bad of [1, -0.1, NaN]) {
       expect(() => scramble("333", { rng: () => bad })).toThrow(/rng/);
     }
+  });
+
+  test("importing the package builds no tables; the first scramble does", () => {
+    // A fresh process, because this one has already scrambled. It counts the typed arrays being created.
+    const script = `
+      let created = 0;
+      for (const name of ["Uint8Array", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array"]) {
+        globalThis[name] = new Proxy(globalThis[name], {
+          construct(target, args) {
+            created++;
+            return new target(...args);
+          },
+        });
+      }
+      const { scramble } = await import(${JSON.stringify(import.meta.resolve("../src/index"))});
+      const onImport = created;
+      scramble("333", { rng: Math.random });
+      console.log(JSON.stringify({ onImport, onFirstCall: created - onImport }));
+    `;
+    const { stdout, stderr } = Bun.spawnSync([process.execPath, "-e", script]);
+    expect(stderr.toString()).toBe("");
+    const { onImport, onFirstCall } = JSON.parse(stdout.toString());
+    expect(onImport).toBe(0);
+    // Shows that counting typed arrays really does notice the tables.
+    expect(onFirstCall).toBeGreaterThan(0);
   });
 });

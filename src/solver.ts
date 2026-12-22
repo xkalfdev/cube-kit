@@ -6,7 +6,15 @@
  * tries every phase 1 length on all three axes, for both the cube and its inverse.
  */
 import { invertCube, multiplyCubes, type Cube } from "./cube";
-import { getTables, PHASE2_MOVES } from "./tables";
+import {
+  getTables,
+  PHASE1_MOVE_COUNT,
+  PHASE1_SYMMETRY_BITS,
+  PHASE2_MOVE_COUNT,
+  PHASE2_MOVES,
+  PHASE2_SYMMETRY_BITS,
+  pruningIndex,
+} from "./tables";
 
 const MAX_LENGTH = 21;
 /** Longer second phases are common but slow to find; another first phase is a better bet. */
@@ -94,17 +102,33 @@ export function generate(
   function phase1Distance(twist: number, flip: number, slice: number): number {
     const twistClass = t.twistClassOf[twist]!;
     const flipClass = t.flipClassOf[flip]!;
-    const ts = twistClass & 7;
-    const fs = flipClass & 7;
     return Math.max(
       t.twistSlicePruning[
-        (twistClass >> 3) * t.slice.size + t.slice.conjugates[slice * 8 + ts]!
+        pruningIndex(
+          twistClass,
+          slice,
+          t.slice.conjugates,
+          t.slice.size,
+          PHASE1_SYMMETRY_BITS,
+        )
       ]!,
       t.flipSlicePruning[
-        (flipClass >> 3) * t.slice.size + t.slice.conjugates[slice * 8 + fs]!
+        pruningIndex(
+          flipClass,
+          slice,
+          t.slice.conjugates,
+          t.slice.size,
+          PHASE1_SYMMETRY_BITS,
+        )
       ]!,
       t.twistFlipPruning[
-        (twistClass >> 3) * t.flip.size + t.flip.conjugates[flip * 8 + ts]!
+        pruningIndex(
+          twistClass,
+          flip,
+          t.flip.conjugates,
+          t.flip.size,
+          PHASE1_SYMMETRY_BITS,
+        )
       ]!,
     );
   }
@@ -116,14 +140,26 @@ export function generate(
   ): number {
     const cornerClass = t.cornerPermClassOf[corners]!;
     const edgeClass = t.edgePermClassOf[edges]!;
-    const cornerSet =
-      t.cornerSetConjugates[t.cornerSetOf[corners]! * 16 + (edgeClass & 15)]!;
+    const cornerSet = t.cornerSetOf[corners]!;
     return Math.max(
       t.cornerSlicePruning[
-        (cornerClass >> 4) * 24 +
-          t.slicePermConjugates[slice * 16 + (cornerClass & 15)]!
+        pruningIndex(
+          cornerClass,
+          slice,
+          t.slicePermConjugates,
+          t.slicePerm.size,
+          PHASE2_SYMMETRY_BITS,
+        )
       ]!,
-      t.edgeCornerSetPruning[(edgeClass >> 4) * 140 + cornerSet]!,
+      t.edgeCornerSetPruning[
+        pruningIndex(
+          edgeClass,
+          cornerSet,
+          t.cornerSetConjugates,
+          t.cornerSet.size,
+          PHASE2_SYMMETRY_BITS,
+        )
+      ]!,
     );
   }
 
@@ -139,9 +175,9 @@ export function generate(
     for (let face = 0; face < 6; face++) {
       if (isRedundant(face, lastFace)) continue;
       for (let move = face * 3; move < face * 3 + 3; move++) {
-        const nextTwist = t.twist.moves[twist * 18 + move]!;
-        const nextFlip = t.flip.moves[flip * 18 + move]!;
-        const nextSlice = t.slice.moves[slice * 18 + move]!;
+        const nextTwist = t.twist.moves[twist * PHASE1_MOVE_COUNT + move]!;
+        const nextFlip = t.flip.moves[flip * PHASE1_MOVE_COUNT + move]!;
+        const nextSlice = t.slice.moves[slice * PHASE1_MOVE_COUNT + move]!;
         const distance = phase1Distance(nextTwist, nextFlip, nextSlice);
         // Turning the same face further changes the distance by at most one.
         if (distance > left) break;
@@ -180,13 +216,13 @@ export function generate(
     lastFace: number,
   ): string[] | undefined {
     if (corners === 0 && edges === 0 && slice === 0) return finish();
-    for (let m = 0; m < PHASE2_MOVES.length; m++) {
+    for (let m = 0; m < PHASE2_MOVE_COUNT; m++) {
       const move = PHASE2_MOVES[m]!;
       const face = Math.floor(move / 3);
       if (isRedundant(face, lastFace)) continue;
-      const nextCorners = t.cornerPermMoves[corners * 10 + m]!;
-      const nextEdges = t.edgePermMoves[edges * 10 + m]!;
-      const nextSlice = t.slicePermMoves[slice * 10 + m]!;
+      const nextCorners = t.cornerPermMoves[corners * PHASE2_MOVE_COUNT + m]!;
+      const nextEdges = t.edgePermMoves[edges * PHASE2_MOVE_COUNT + m]!;
+      const nextSlice = t.slicePermMoves[slice * PHASE2_MOVE_COUNT + m]!;
       if (phase2Distance(nextCorners, nextEdges, nextSlice) >= left) continue;
       path.push(move);
       const found = phase2(nextCorners, nextEdges, nextSlice, left - 1, face);

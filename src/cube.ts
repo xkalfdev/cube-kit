@@ -64,11 +64,6 @@ export function parity(perm: readonly number[]): number {
   return odd;
 }
 
-export const isSolved = ({ corners, edges }: Cube): boolean =>
-  [corners, edges].every(({ perm, ori }) =>
-    perm.every((piece, i) => piece === i && ori[i] === 0),
-  );
-
 /** A uniformly random permutation of 0..n-1 (Fisher-Yates). */
 function randomPermutation(rng: Rng, n: number): number[] {
   const perm = range(n);

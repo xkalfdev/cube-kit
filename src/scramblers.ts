@@ -1,4 +1,4 @@
-import { isSolved, randomCube, type Cube } from "./cube";
+import { randomCube, type Cube } from "./cube";
 import { cryptoRng, type Rng } from "./random";
 import { generate } from "./solver";
 
@@ -14,9 +14,8 @@ function randomStateScramble(
   { rng = cryptoRng }: ScrambleOptions,
 ): string {
   while (true) {
-    const cube = draw(rng);
-    if (isSolved(cube)) continue;
-    const moves = generate(cube);
+    // A solved cube comes back as no moves at all, so this also redraws those.
+    const moves = generate(draw(rng));
     if (moves.length >= 2) return moves.join(" ");
   }
 }
