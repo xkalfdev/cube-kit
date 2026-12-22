@@ -92,6 +92,22 @@ Every type accepts `rng`. The other options are [explained below](#options).
 
 **Rotations at the end:** in `sbrx`, `cmll` and `lse` the M slice is offset at random, and in `mt3qb` and `mteole` the middle layer is. Those scrambles, and those of `RrU`, can end with a rotation of the whole cube, such as `x'`. Do it too.
 
+### Other puzzles
+
+These types take only `rng`.
+
+| Type    | What the scramble gives                                          | Notation                                                                                      |
+| ------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `clock` | Clock: any state that needs at least 2 moves, all equally likely | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
+
+#### Clock
+
+Hold the puzzle with 12 o'clock on top and either side in front, with all pins down.
+
+- `UR`, `DR`, `DL` and `UL` push up the pin in that corner, `U`, `R`, `D` and `L` the two on that side, and `ALL` all four.
+- The number is how many hours to turn a wheel next to a pin that is up: clockwise for `+`, counter-clockwise for `-`. Then push all pins down again. `0+` means no turn, so you can skip that move. It is written so that every scramble has the same 14 turns.
+- `y2` turns the puzzle around, with 12 o'clock still on top. Then push all pins down on the side that is now in front.
+
 ## Options
 
 - **`neutrality`**: the colours the practice state can be on, all equally likely. `"none"` (default) keeps it where the table says, `"y"` also turns the cube about its vertical axis (4 ways), `"yz"` also turns it upside down (8), and `"full"` uses all 24 rotations.
