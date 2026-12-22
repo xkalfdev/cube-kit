@@ -11,6 +11,7 @@ import * as smallCuboids from "./small-cuboids";
 import * as sliding from "./sliding";
 import * as cornerTurning from "./corner-turning";
 import * as masterPyraminx from "./master-pyraminx";
+import * as kilominx from "./kilominx";
 import { scrambleSkewb } from "./skewb";
 import { scramblePyram } from "./pyram";
 import { scrambleSq1 } from "./sq1";
@@ -80,6 +81,7 @@ export const scramblers = {
   dino: { scramble: cornerTurning.scrambleDino },
   redi: { scramble: cornerTurning.scrambleRedi },
   mpyram: { scramble: masterPyraminx.scrambleMpyram },
+  kilominx: { scramble: kilominx.scrambleKilominx },
   "222": { scramble: scramble222 },
   clock: { scramble: scrambleClock },
   minx: { scramble: scrambleMinx },

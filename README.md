@@ -129,6 +129,7 @@ These puzzles have no official events. Their types also take only `rng`, and hav
 | `ivy`                            | Ivy Cube: any state at least 2 moves from solved, all equally likely                       | Exactly 8 moves of R, L, D and B. [Details](#ivy-cube-dino-cube-and-redi-cube)                         |
 | `dino`                           | Dino Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 11 moves around its 8 corners. [Details](#ivy-cube-dino-cube-and-redi-cube)                    |
 | `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely                      | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube)  |
+| `kilominx`                       | Kilominx: any state at least 2 moves from solved, all equally likely                       | Usually 22 to 26 face turns, such as `BL2'`. [Details](#kilominx)                                      |
 | `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 20 to 26 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
 | `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely              | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                                        |
 | `15puzzle`                       | 15 puzzle: as for `8puzzle`                                                                | At most 71 moves, usually 38 to 55. [Details](#sliding-puzzles)                                        |
@@ -179,6 +180,14 @@ Hold the puzzle with one face on top (U) and one in front (F). Each move turns a
 - **Dino Cube and Redi Cube:** the capital letters are the upper corners and the small ones the lower corners, going around the puzzle: `F` and `f` on the front right, `L` and `l` on the front left, `B` and `b` on the back left, `R` and `r` on the back right.
 - **Ivy Cube:** only four corners turn. Hold it so that these are the upper back right (`R`), the upper front left (`L`), the lower front right (`D`) and the lower back left (`B`).
 - A Dino Cube can also be solved as the mirror image of its usual colours. Its scrambles are at least 2 moves from either.
+
+#### Kilominx
+
+A Kilominx is a Megaminx with only corners. Hold it with one face on top (`U`) and one in front (`F`).
+
+- Going around `U` clockwise from `F`, as seen from above, the upper faces are `F`, `L`, `BL`, `BR` and `R`. Each lower face is opposite an upper one: `D` of `U`, `B` of `F`, `DBR` of `L`, `DR` of `BL`, `DL` of `BR` and `DBL` of `R`.
+- A move turns that face by 72 degrees, clockwise as seen when facing it, and with `2` by 144. `R'` and `R2'` go the other way.
+- The first call takes about 0.7 seconds, and later ones 0.01 to 0.1.
 
 #### Master Pyraminx
 
