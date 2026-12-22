@@ -26,7 +26,7 @@ for (const type of types) {
 
 const MISUSE = `
 import { scramble, type OptionsFor } from "@xkalfdev/cube-kit";
-const moves: string = scramble("coll", { cases: ["Sune 1"], neutrality: "yz" });
+const moves: string = scramble("coll", { cases: ["S1"], neutrality: "yz" });
 export const options: OptionsFor<"easyc"> = { length: 3, rng: () => moves.length / 100 };
 // @ts-expect-error unknown type
 scramble("444");

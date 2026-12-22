@@ -46,12 +46,12 @@ const group = <Group extends string, Number extends string>(
   swaps: readonly (readonly [Number, Swap])[],
 ) =>
   swaps.map(([number, swap]) =>
-    cornerCase(`${name} ${number}` as const, oll, swap),
+    cornerCase(`${name}${number}` as const, oll, swap),
   );
 
 const CORNER_CASES = [
-  ...group("Sune", "27", SIX),
-  ...group("Anti-Sune", "26", SIX),
+  ...group("S", "27", SIX),
+  ...group("AS", "26", SIX),
   ...group("Pi", "22", SIX),
   ...group("H", "21", FOUR),
   ...group("U", "23", SIX),
@@ -63,10 +63,9 @@ const CORNER_CASES = [
 ];
 
 /**
- * A corner case: `Sune`, `Anti-Sune`, `Pi`, `H`, `U`, `T` or `L` and a number, such as `Sune 1`, or one with the
- * corners already oriented. The number says which corners are swapped once all are oriented in place, from the
- * angle of the diagram: 1 none, 2 diagonal, 3 the front two, 4 the right, 5 the back, 6 the left. ZBLL numbers
- * its cases differently.
+ * A corner case: `S` (Sune), `AS` (Anti-Sune), `Pi`, `H`, `U`, `T` or `L` and a number, or one with the corners
+ * already oriented. The number says which corners are swapped once all are oriented in place, from the angle of
+ * the diagram: 1 none, 2 diagonal, 3 the front two, 4 the right, 5 the back, 6 the left.
  */
 export type CornerCaseName = (typeof CORNER_CASES)[number]["name"];
 

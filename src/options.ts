@@ -10,8 +10,13 @@ export interface ScrambleOptions {
   rng?: Rng;
 }
 
-/** Throws if a value is given under any key that isn't in `known`. */
+/** Throws unless `value` is an object with nothing given under any key that isn't in `known`. */
 export function checkKeys(value: object, known: readonly string[]): void {
+  // Callers without type checking can pass anything.
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error(
+      `Options must be an object. Supported here: ${known.join(", ")}`,
+    );
   const unknown = Object.entries(value).find(
     ([key, given]) => given !== undefined && !known.includes(key),
   );

@@ -232,6 +232,8 @@ export function scramble333custom(options: CustomOptions): string {
   checkKeys(pieces, ["permute", "orient"]);
 
   const { permute = [], orient = [] } = pieces;
+  if (!Array.isArray(permute) || !Array.isArray(orient))
+    throw new Error("permute and orient must be lists of piece names");
   const names: readonly string[] = [...CORNER_NAMES, ...EDGE_NAMES];
   const unknown = [...permute, ...orient].find((name) => !names.includes(name));
   if (unknown !== undefined)
@@ -405,8 +407,8 @@ const easyScrambler =
   (max: number, draw: (rng: Rng, length: number) => Cube) =>
   (options: LengthOptions): string => {
     // Callers without type checking, or that choose the type at run time, can leave these out.
+    checkKeys(options ?? {}, ["rng", "neutrality", "length"]);
     const { length, ...rest }: Partial<LengthOptions> = options ?? {};
-    checkKeys(rest, ["rng", "neutrality", "length"]);
     if (
       length === undefined ||
       !Number.isInteger(length) ||
@@ -414,7 +416,7 @@ const easyScrambler =
       length > max
     )
       throw new Error(
-        `length must be a whole number from 0 to ${max}, got ${length}`,
+        `length must be a whole number from 0 to ${max}, got ${typeof length === "string" ? `"${length}"` : length}`,
       );
     return neutralScrambler((rng) => draw(rng, length))(rest);
   };

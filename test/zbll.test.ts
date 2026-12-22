@@ -9,11 +9,21 @@ import {
   type ZbllCaseName,
 } from "../src/index";
 import { PLL_ALGORITHMS } from "./algorithms";
-import { FACE_TURNS, hasRedundantTurn, scripted, seeded } from "./helpers";
+import {
+  AUF,
+  count,
+  expectFrequency,
+  FACE_TURNS,
+  hasRedundantTurn,
+  inverse,
+  isF2lSolved,
+  scripted,
+  seeded,
+  times,
+} from "./helpers";
 import { reachable, sameCase, viewMove, viewOf } from "./last-layer";
 import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
 
-const AUF = ["", "U", "U2", "U'"];
 const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 const SOLVED_VIEW = viewOf(SOLVED);
 
@@ -41,14 +51,6 @@ const nameOf = new Map(
 /** The case in the U layer. */
 const caseOn = (cube: Cube) => nameOf.get(classOf.get(viewOf(cube)));
 
-/** Whether everything below the U layer is solved. */
-const isF2lSolved = (cube: Cube): boolean =>
-  (["corner", "edge"] as const).every((kind) =>
-    pieces(cube, kind)
-      .slice(4)
-      .every((p, i) => p.piece === i + 4 && p.orientation === 0),
-  );
-
 /** Whether all of one layer is solved. */
 const isLayerSolved = (cube: Cube, layer: "U" | "D" = "U"): boolean =>
   (["corner", "edge"] as const).every((kind) => {
@@ -62,21 +64,6 @@ const isMiddleSolved = (cube: Cube): boolean =>
   pieces(cube, "edge")
     .slice(8)
     .every((p, i) => p.piece === i + 8 && p.orientation === 0);
-
-const count = <T>(items: Iterable<T>): Map<T, number> => {
-  const counts = new Map<T, number>();
-  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
-  return counts;
-};
-
-/** Checks that something with probability `p` happened about as often as that. */
-function expectFrequency(times: number, samples: number, p: number) {
-  const tolerance = 4 * Math.sqrt(samples * p * (1 - p));
-  expect(Math.abs(times - samples * p)).toBeLessThanOrEqual(tolerance);
-}
-
-const times = <T>(n: number, make: () => T): T[] =>
-  Array.from({ length: n }, make);
 
 /** A view with only the last-layer colour, as in OLL diagrams. */
 const orientationOf = (view: string) => view.replace(/[^D]/g, "G");
@@ -109,19 +96,6 @@ const ALGORITHMS: [algorithm: string, name: ZbllCaseName][] = [
   [PLL_ALGORITHMS.T, "T"],
   [PLL_ALGORITHMS.Ua, "Ua"],
 ];
-
-const inverse = (moves: string): string =>
-  moves
-    .split(" ")
-    .reverse()
-    .map((move) =>
-      move.endsWith("'")
-        ? move.slice(0, -1)
-        : move.endsWith("2")
-          ? move
-          : `${move}'`,
-    )
-    .join(" ");
 
 const isSolvedBy = (algorithm: string, cube: Cube): boolean =>
   AUF.some((turn) =>

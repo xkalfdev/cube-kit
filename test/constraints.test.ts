@@ -404,6 +404,20 @@ describe("options", () => {
     expect(() => scramble("edges", { pieces })).toThrow(/"pieces"/);
   });
 
+  test("options of the wrong kind throw a helpful error", () => {
+    for (const type of Object.keys(scramblers) as ScrambleType[])
+      for (const options of [null, 5, "T", []])
+        expect(() => scramble(type, options as never)).toThrow(
+          /must be an object|needs the option|whole number/,
+        );
+    expect(() =>
+      scramble("333custom", { pieces: { permute: null as never } }),
+    ).toThrow("must be lists of piece names");
+    expect(() => scramble("easyc", { length: "4" as never })).toThrow(
+      'got "4"',
+    );
+  });
+
   test("a random source that never varies throws instead of hanging", () => {
     const pieces: PieceSelection = { orient: ["UF", "UB"] };
     expect(() => scramble("333custom", { pieces, rng: () => 0 })).toThrow(

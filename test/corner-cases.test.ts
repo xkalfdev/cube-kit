@@ -28,8 +28,8 @@ import { apply, colourAt, fingerprint, pieces, type Cube } from "./simulator";
  * show the group from, and ends with the AUF that leaves every corner where it was.
  */
 const ORIENT = {
-  Sune: { oll: "27", algorithm: "R U R' U R U2 R' U2" },
-  "Anti-Sune": { oll: "26", algorithm: "R U2 R' U' R U' R' U2" },
+  S: { oll: "27", algorithm: "R U R' U R U2 R' U2" },
+  AS: { oll: "26", algorithm: "R U2 R' U' R U' R' U2" },
   Pi: { oll: "22", algorithm: "R U2 R2 U' R2 U' R2 U2 R U2" },
   H: { oll: "21", algorithm: "R U2 R' U' R U R' U' R U' R'" },
   U: { oll: "23", algorithm: "R' U' R U' R' U2 R2 U R' U R U2 R'" },
@@ -61,7 +61,7 @@ const ALGORITHMS = new Map<string, string>([
       // H looks the same from the back, so 5 and 6 would repeat 3 and 4.
       .filter(([number]) => group !== "H" || number <= "4")
       .map(([number, swap]): [string, string] => [
-        `${group} ${number}`,
+        group + number,
         `${algorithm} ${swap}`,
       ]),
   ),
@@ -219,7 +219,7 @@ describe("corner case data", () => {
     const shape = (diagram: string) => cornersOf(diagram).replace(/[^D]/g, "G");
     for (const { name, diagram } of [...collCases, ...cllCases]) {
       const group = entries(ORIENT).find(
-        ([key]) => key === name.replace(/ \d$/, ""),
+        ([key]) => key === name.replace(/\d$/, ""),
       );
       const oll = group?.[1].oll ?? "oriented";
       const shown = ollCases.find((c) => c.name === oll)!;
@@ -258,8 +258,8 @@ describe.each(TYPES)("scramble('%s')", (type) => {
   }, 60_000);
 
   test("shows a case from every angle, whatever the offset", () => {
-    const samples = sample(type, 160, seeded(61), ["L 4"]);
-    expect(new Set(samples.map(({ view }) => view))).toEqual(VIEWS.get("L 4")!);
+    const samples = sample(type, 160, seeded(61), ["L4"]);
+    expect(new Set(samples.map(({ view }) => view))).toEqual(VIEWS.get("L4")!);
     expectUniform(count(samples.map(({ view }) => view)), 16);
     // Which piece is at the front right follows the turns of U, so it shows whether they and M go together.
     expectUniform(
@@ -272,21 +272,21 @@ describe.each(TYPES)("scramble('%s')", (type) => {
 
   test("chooses between cases by weight, solved included", () => {
     const rng = seeded(62);
-    const some = sample(type, 120, rng, ["H 1", "H 3", "T 2", "solved"]);
+    const some = sample(type, 120, rng, ["H1", "H3", "T2", "solved"]);
     const seen = count(some.map(({ name }) => name));
     for (const [name, weight] of [
-      ["H 1", 2],
-      ["H 3", 4],
-      ["T 2", 4],
+      ["H1", 2],
+      ["H3", 4],
+      ["T2", 4],
       ["solved", 1],
     ] as const)
       expectFrequency(seen.get(name) ?? 0, 120, weight / 11);
-    expect([...seen.keys()].sort()).toEqual(["H 1", "H 3", "T 2", "solved"]);
+    expect([...seen.keys()].sort()).toEqual(["H1", "H3", "T2", "solved"]);
 
     const names = sample(type, 700, rng).map(({ name }) => name);
     expect(new Set(names).size).toBe(43);
-    const all = count(names.map((name) => name.replace(/ \d$/, "")));
-    for (const group of ["Sune", "Anti-Sune", "Pi", "U", "T", "L"])
+    const all = count(names.map((name) => name.replace(/\d$/, "")));
+    for (const group of ["S", "AS", "Pi", "U", "T", "L"])
       expectFrequency(all.get(group) ?? 0, 700, 24 / 162);
     expectFrequency(all.get("H") ?? 0, 700, 12 / 162);
   }, 60_000);
@@ -308,7 +308,7 @@ describe.each(TYPES)("scramble('%s')", (type) => {
       const seen: string[] = [];
       const offsets: number[] = [];
       for (let i = 0; i < used * 2 + 24; i++) {
-        const cases = ["Pi 5"] as const;
+        const cases = ["Pi5"] as const;
         const moves = scramble(type, { rng, cases, neutrality });
         const fitting = rotations.flatMap((rotation, r) => {
           const cube = apply(`${rotation} ${moves} ${inverse(rotation)}`);
@@ -316,7 +316,7 @@ describe.each(TYPES)("scramble('%s')", (type) => {
           return state ? [{ ...state, r }] : [];
         });
         expect(fitting.map(({ name }) => name)).toEqual(
-          new Array(alike).fill("Pi 5"),
+          new Array(alike).fill("Pi5"),
         );
         seen.push(fitting.map(({ r }) => r).join());
         offsets.push(fitting[0]!.offset);
@@ -329,10 +329,10 @@ describe.each(TYPES)("scramble('%s')", (type) => {
 
 test("unknown case names are rejected, also at compile time", () => {
   // @ts-expect-error H only has four cases
-  expect(() => scramble("coll", { cases: ["H 5"] })).toThrow(/"H 5".*H 4/);
+  expect(() => scramble("coll", { cases: ["H5"] })).toThrow(/"H5".*H4/);
   // @ts-expect-error a name from another type
   expect(() => scramble("cll", { cases: ["27"] })).toThrow(/"27"/);
   // @ts-expect-error case names are exact
-  expect(() => scramble("cmll", { cases: ["S1"] })).toThrow(/"S1"/);
+  expect(() => scramble("cmll", { cases: ["Sune"] })).toThrow(/"Sune"/);
   expect(() => scramble("cmll", { cases: [] })).toThrow(/at least one case/);
 });

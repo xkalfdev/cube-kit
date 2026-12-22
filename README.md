@@ -108,7 +108,7 @@ scramble("333custom", {
   pieces: { permute: ["UF", "UB", "UR"], orient: ["URF", "UFL"] },
 });
 scramble("zbllx2", { cases: ["Sune 12", "H 3"], bottomCases: ["T 1"] });
-scramble("cmll", { cases: ["Sune 1", "Anti-Sune 1"], neutrality: "y" });
+scramble("cmll", { cases: ["S1", "AS1"], neutrality: "y" });
 ```
 
 Corners are named `URF`, `UFL`, `ULB`, `UBR`, `DFR`, `DLF`, `DBL` and `DRB`, and edges `UR`, `UF`, `UL`, `UB`, `DR`, `DF`, `DL`, `DB`, `FR`, `FL`, `BL` and `BR`.
@@ -117,17 +117,17 @@ Corners are named `URF`, `UFL`, `ULB`, `UBR`, `DFR`, `DLF`, `DBL` and `DRB`, and
 
 Each list holds the cases of the types next to it. They are in `scramblers` too, as in `scramblers.pll.cases`.
 
-| List                    | For                   | Names                                                  |
-| ----------------------- | --------------------- | ------------------------------------------------------ |
-| `f2lCases`              | `lsll2`, `zbls`       | `1` to `41`, and `solved`                              |
-| `eolsCases`             | `eols`                | The 21 of `f2lCases` whose slot edge is oriented       |
-| `wvlsCases`             | `wvls`                | 27, such as `UUU` and `LUR`                            |
-| `vlsCases`              | `vls`                 | 216, such as `LUR` and `LUR-LB`                        |
-| `ollCases`              | `oll`                 | `1` to `57`, and `oriented`                            |
-| `pllCases`              | `pll`                 | The usual 21, such as `Aa` and `T`, and `solved`       |
-| `collCases`, `cllCases` | `coll`; `cll`, `cmll` | `Sune 1` to `L 6`, `adjacent`, `diagonal` and `solved` |
-| `zbllCases`             | `zbll`, `zbllx2`      | `Sune 1` to `L 72`, and the names of `pllCases`        |
-| `ttllCases`             | `ttll`                | `1` to `72`                                            |
+| List                    | For                   | Names                                             |
+| ----------------------- | --------------------- | ------------------------------------------------- |
+| `f2lCases`              | `lsll2`, `zbls`       | `1` to `41`, and `solved`                         |
+| `eolsCases`             | `eols`                | The 21 of `f2lCases` whose slot edge is oriented  |
+| `wvlsCases`             | `wvls`                | 27, such as `UUU` and `LUR`                       |
+| `vlsCases`              | `vls`                 | 216, such as `LUR` and `LUR-LB`                   |
+| `ollCases`              | `oll`                 | `1` to `57`, and `oriented`                       |
+| `pllCases`              | `pll`                 | The usual 21, such as `Aa` and `T`, and `solved`  |
+| `collCases`, `cllCases` | `coll`; `cll`, `cmll` | `S1` to `L6`, `adjacent`, `diagonal` and `solved` |
+| `zbllCases`             | `zbll`, `zbllx2`      | `Sune 1` to `L 72`, and the names of `pllCases`   |
+| `ttllCases`             | `ttll`                | `1` to `72`                                       |
 
 A case has:
 
@@ -140,11 +140,11 @@ A case has:
 
 - **F2L** cases are numbered as on [SpeedCubeDB](https://www.speedcubedb.com/a/3x3/F2L), and **OLL** cases have their usual numbers.
 - **COLL, CLL and CMLL** cases are named by how the corners are twisted, and a number.
-  - `Sune`, `Anti-Sune`, `Pi`, `H`, `U`, `T` and `L` are shown from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
-  - The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H 4`.
+  - `S` (Sune), `AS` (Anti-Sune), `Pi`, `H`, `U`, `T` and `L` are shown from the same angle as OLL 27, 26, 22, 21, 23, 24 and 25.
+  - The number says which corners are still swapped once all four are oriented in place, from that angle: `1` none, `2` diagonal, `3` the front two, `4` the right two, `5` the back two, `6` the left two. `H` looks the same from the back, so it stops at `H4`.
   - Number 1 is always the case that R and U moves alone can solve.
   - The corners of `adjacent`, `diagonal` and `solved` are already oriented.
-- **ZBLL** cases are named by the same twists, but have numbers of their own: 1 to 72, and 1 to 40 for `H`. `Sune 1` of ZBLL is not the `Sune 1` of COLL. If the corners are oriented, a case has its PLL name.
+- **ZBLL** cases are named by the same twists, written out, and have numbers of their own: `Sune 1` to `Sune 72` and so on, and 1 to 40 for `H`. They don't follow the COLL numbers. If the corners are oriented, a case has its PLL name.
 - **Winter Variation** cases: hold the pair at UF and UFL, ready for `R U' R'`. The letters are the faces where the corners ULB, UBR and URF show the last-layer colour, so `UUU` has all three oriented.
 - **VLS** cases are named the same way, followed by the sides of the flipped edges, if any. `LUR-LB` is `LUR` with UL and UB flipped.
 
