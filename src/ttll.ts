@@ -1,6 +1,6 @@
 /** The cases with everything oriented and the FR slot's corner swapped into the last layer. */
 import { arrangements, type UpTo72 } from "./arrangements";
-import { lastLayerDiagram, type Case, type CaseState } from "./cases";
+import { caseSet, lastLayerDiagram, type Case, type CaseState } from "./cases";
 
 /**
  * A TTLL case, by a number that is specific to this package, as there is no community standard.
@@ -14,7 +14,7 @@ import { lastLayerDiagram, type Case, type CaseState } from "./cases";
 export type TtllCaseName = UpTo72;
 
 /** DFR is above its slot and URF in it. All other states differ by turns of U before and after. */
-export const TTLL_STATES: readonly CaseState<TtllCaseName>[] = arrangements(
+const TTLL_STATES: readonly CaseState<TtllCaseName>[] = arrangements(
   (three) => [4, ...three, 0, 5, 6, 7],
 ).map((cube, i) => ({
   info: {
@@ -26,11 +26,11 @@ export const TTLL_STATES: readonly CaseState<TtllCaseName>[] = arrangements(
   cube,
 }));
 
+export const TTLL = caseSet<Case<TtllCaseName>>(TTLL_STATES);
+
 /**
  * The 72 TTLL cases, all equally likely. Their diagrams show the U layer, with the slot's corner at the front
  * right, above the slot. It is the one with a `U` sticker, the cross colour, on top. The corner in the slot isn't
  * drawn: it is the last-layer corner that is missing, with its `D` sticker facing down.
  */
-export const ttllCases: readonly Case<TtllCaseName>[] = TTLL_STATES.map(
-  ({ info }) => info,
-);
+export const ttllCases = TTLL.cases;

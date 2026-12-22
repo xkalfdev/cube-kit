@@ -1,5 +1,5 @@
 /** The Winter Variation and Valk Last Slot cases: a joined pair above its slot, and how the last layer is oriented. */
-import { STICKERS, type Case, type CaseState } from "./cases";
+import { caseSet, STICKERS, type Case, type CaseState } from "./cases";
 import type { Cube } from "./cube";
 import { solvedBy } from "./turns";
 
@@ -69,11 +69,11 @@ const CORNER_CASES = CORNERS.ulb.flatMap((a, ulb) =>
   ),
 );
 
-export const WVLS_STATES: readonly CaseState<WvlsCaseName>[] = CORNER_CASES.map(
+const WVLS_STATES: readonly CaseState<WvlsCaseName>[] = CORNER_CASES.map(
   ({ name, twists }) => toState(name, twists),
 );
 
-export const VLS_STATES: readonly CaseState<VlsCaseName>[] = [
+const VLS_STATES: readonly CaseState<VlsCaseName>[] = [
   ...WVLS_STATES,
   ...FLIPS.flatMap((flips) =>
     CORNER_CASES.map(({ name, twists }) =>
@@ -82,12 +82,12 @@ export const VLS_STATES: readonly CaseState<VlsCaseName>[] = [
   ),
 ];
 
+export const WVLS = caseSet<Case<WvlsCaseName>>(WVLS_STATES);
+
 /** The 27 Winter Variation cases, all equally likely. Diagrams also show the pair, in its own colours. */
-export const wvlsCases: readonly Case<WvlsCaseName>[] = WVLS_STATES.map(
-  ({ info }) => info,
-);
+export const wvlsCases = WVLS.cases;
+
+export const VLS = caseSet<Case<VlsCaseName>>(VLS_STATES);
 
 /** The 216 VLS cases, all equally likely: those of `wvlsCases` first, then the same with each set of edges flipped. */
-export const vlsCases: readonly Case<VlsCaseName>[] = VLS_STATES.map(
-  ({ info }) => info,
-);
+export const vlsCases = VLS.cases;

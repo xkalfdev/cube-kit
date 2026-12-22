@@ -1,5 +1,6 @@
 /** The permutation cases of the last layer, derived from the algorithms that solve them. */
 import {
+  caseSet,
   countViews,
   lastLayerDiagram,
   type Case,
@@ -73,10 +74,12 @@ const toState = (name: PllCaseName, cube: Cube): PllState => ({
   cube,
 });
 
-export const PLL_STATES: readonly PllState[] = [
+const PLL_STATES: readonly PllState[] = [
   ...ALGORITHMS.map(([name, algorithm]) => toState(name, solvedBy(algorithm))),
   toState("solved", SOLVED),
 ];
 
+export const PLL = caseSet<PllCase>(PLL_STATES, "solved");
+
 /** The 21 PLL cases and `solved`. Weights are out of 72. */
-export const pllCases: readonly PllCase[] = PLL_STATES.map(({ info }) => info);
+export const pllCases = PLL.cases;

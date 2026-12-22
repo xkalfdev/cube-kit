@@ -1,5 +1,5 @@
 /** The cases of the last F2L pair, in the FR slot, derived from the algorithms that solve them. */
-import { type Case, type CaseState } from "./cases";
+import { caseSet, type Case, type CaseState } from "./cases";
 import { SOLVED, type Cube } from "./cube";
 import { solvedBy } from "./turns";
 
@@ -111,10 +111,12 @@ const toState = (name: F2lCaseName, cube: Cube): CaseState<F2lCaseName> => ({
   cube,
 });
 
-export const F2L_STATES: readonly CaseState<F2lCaseName>[] = [
+const F2L_STATES: readonly CaseState<F2lCaseName>[] = [
   ...ALGORITHMS.map(([name, algorithm]) => toState(name, solvedBy(algorithm))),
   toState("solved", SOLVED),
 ];
+
+export const F2L = caseSet<Case<F2lCaseName>>(F2L_STATES);
 
 /**
  * The 41 F2L cases and `solved`. Weights are out of 150.
@@ -123,9 +125,7 @@ export const F2L_STATES: readonly CaseState<F2lCaseName>[] = [
  * in that order, each in reading order as seen when facing it. The top face has F nearest. Colours are named
  * in the same way. Everything but the pair, the centres and the solved pieces is grey.
  */
-export const f2lCases: readonly Case<F2lCaseName>[] = F2L_STATES.map(
-  ({ info }) => info,
-);
+export const f2lCases = F2L.cases;
 
 /** The cases in which the slot edge is oriented. */
 const ORIENTED = [
@@ -137,23 +137,19 @@ const ORIENTED = [
 /** An F2L case whose slot edge is oriented, by the same name as in `F2lCaseName`. */
 export type EolsCaseName = (typeof ORIENTED)[number];
 
-export const EOLS_STATES: readonly CaseState<EolsCaseName>[] = ORIENTED.map(
-  (name) => {
-    const { info, cube } = F2L_STATES.find(
-      (state) => state.info.name === name,
-    )!;
-    return {
-      info: info as Case<EolsCaseName>,
-      // The algorithm may flip last-layer edges.
-      cube: {
-        corners: cube.corners,
-        edges: { perm: cube.edges.perm, ori: SOLVED.edges.ori },
-      },
-    };
-  },
-);
+const EOLS_STATES: readonly CaseState<EolsCaseName>[] = ORIENTED.map((name) => {
+  const { info, cube } = F2L_STATES.find((state) => state.info.name === name)!;
+  return {
+    info: info as Case<EolsCaseName>,
+    // The algorithm may flip last-layer edges.
+    cube: {
+      corners: cube.corners,
+      edges: { perm: cube.edges.perm, ori: SOLVED.edges.ori },
+    },
+  };
+});
+
+export const EOLS = caseSet<Case<EolsCaseName>>(EOLS_STATES);
 
 /** The 21 F2L cases whose slot edge is oriented. Weights are out of 75, and diagrams as in `f2lCases`. */
-export const eolsCases: readonly Case<EolsCaseName>[] = EOLS_STATES.map(
-  ({ info }) => info,
-);
+export const eolsCases = EOLS.cases;

@@ -1,9 +1,9 @@
 /** The last-layer cases with oriented edges, found by going through every arrangement. */
 import { arrangements, type UpTo40, type UpTo72 } from "./arrangements";
-import { lastLayerDiagram, type Case, type CaseState } from "./cases";
+import { caseSet, lastLayerDiagram, type Case, type CaseState } from "./cases";
 import { multiplyCubes, SOLVED, type Cube } from "./cube";
-import { OLL_STATES, type OllCaseName } from "./oll";
-import { PLL_STATES, type PllCaseName } from "./pll";
+import { OLL, type OllCaseName } from "./oll";
+import { PLL, type PllCaseName } from "./pll";
 import { U_TURNS } from "./turns";
 
 /** The sets of cases by how the corners are twisted, with the OLL case that twists them so. */
@@ -45,7 +45,7 @@ function viewAfter(turn: Cube, cube: Cube): string {
 }
 
 function statesOf(set: SetName, oll: OllCaseName): CaseState<ZbllCaseName>[] {
-  const twisted = OLL_STATES.find(({ info }) => info.name === oll)!.cube;
+  const twisted = OLL.states.find(({ info }) => info.name === oll)!.cube;
   const { ori } = twisted.corners;
   // A case can only look the same after one of these turns: in H also after U2, in the other sets only after none.
   const turns = U_TURNS.filter(
@@ -69,18 +69,18 @@ function statesOf(set: SetName, oll: OllCaseName): CaseState<ZbllCaseName>[] {
   return states;
 }
 
-export const ZBLL_STATES: readonly CaseState<ZbllCaseName>[] = [
+const ZBLL_STATES: readonly CaseState<ZbllCaseName>[] = [
   ...SETS.flatMap(([set, oll]) => statesOf(set, oll)),
-  ...PLL_STATES,
+  ...PLL.states,
 ];
+
+export const ZBLL = caseSet<Case<ZbllCaseName>>(ZBLL_STATES, "solved");
 
 /**
  * The 493 ZBLL cases and `solved`. Weights are out of 1,944: a quarter of the states of each case, as each can be
  * followed by four turns of U.
  */
-export const zbllCases: readonly Case<ZbllCaseName>[] = ZBLL_STATES.map(
-  ({ info }) => info,
-);
+export const zbllCases = ZBLL.cases;
 
 /** The whole cube turned over sideways, which swaps U with D and R with L. It is its own inverse. */
 const HALF_TURN: Cube = {

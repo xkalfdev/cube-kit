@@ -1,6 +1,6 @@
-import { pickCase, type CaseState } from "./cases";
+import { pickCase, type Case, type CaseSet } from "./cases";
 import { free, randomCube, type Constraints } from "./constraints";
-import { CLL_STATES, cllCases, COLL_STATES, collCases } from "./corner-cases";
+import { CLL, COLL } from "./corner-cases";
 import {
   MAX_CROSS_LENGTH,
   MAX_XCROSS_LENGTH,
@@ -33,9 +33,9 @@ import {
 } from "./move-groups";
 import { checkKeys, drawCube, type ScrambleOptions } from "./options";
 import { rotationLike, withOffset, type Draw } from "./offsets";
-import { EOLS_STATES, eolsCases, F2L_STATES, f2lCases } from "./f2l";
-import { OLL_STATES, ollCases } from "./oll";
-import { PLL_STATES, pllCases } from "./pll";
+import { EOLS, F2L } from "./f2l";
+import { OLL } from "./oll";
+import { PLL } from "./pll";
 import { cryptoRng, randomInt, type Rng } from "./random";
 import {
   drawLse,
@@ -48,10 +48,10 @@ import {
   drawSbrx,
 } from "./roux-mehta";
 import { generate } from "./solver";
-import { TTLL_STATES, ttllCases } from "./ttll";
+import { TTLL } from "./ttll";
 import { FACES, solvedBy, U_TURNS } from "./turns";
-import { turnOver, ZBLL_STATES, zbllCases, type ZbllCaseName } from "./zbll";
-import { VLS_STATES, vlsCases, WVLS_STATES, wvlsCases } from "./vls";
+import { turnOver, ZBLL, type ZbllCaseName } from "./zbll";
+import { VLS, WVLS } from "./vls";
 
 /** The four turns about the vertical axis, as the faces that U R F D L B become. */
 const Y_TURNS = ["URFDLB", "UFLDBR", "ULBDRF", "UBRDFL"];
@@ -135,26 +135,20 @@ export interface CaseOptions<Name extends string> extends NeutralOptions {
 }
 
 /**
- * The scrambler of a type with cases: one of `states` from a random angle, with the pieces in `random` random
- * as well. `aufOnly` names the case that needs nothing but AUF, which only appears on request.
- * `slice` is offset at the end.
+ * A type with cases: one of `set` from a random angle, with the pieces in `random` random as well. `slice` is
+ * offset at the end. The result is the type's entry in `scramblers`.
  */
-const caseScrambler =
-  <Name extends string>(
-    states: readonly CaseState<Name>[],
-    random: Constraints = {},
-    aufOnly?: Name,
-    slice?: "M",
-  ) =>
-  (options: CaseOptions<Name> = {}): string => {
+const caseScrambler = <Info extends Case>(
+  set: CaseSet<Info>,
+  random: Constraints = {},
+  slice?: "M",
+) => ({
+  scramble: (options: CaseOptions<Info["name"]> = {}): string => {
     checkKeys(options, ["rng", "neutrality", "cases"]);
-    const {
-      cases = states.map(({ info }) => info.name).filter((n) => n !== aufOnly),
-      ...rest
-    } = options;
+    const { cases, ...rest } = options;
     // Outside `draw`, so that drawing again for a trivial cube doesn't favour the other cases.
-    const { info, cube } = pickCase(rest.rng ?? cryptoRng, states, cases);
-    if (info.name === aufOnly)
+    const { info, cube } = pickCase(rest.rng ?? cryptoRng, set, cases);
+    if (info.name === set.aufOnly)
       return neutralScrambler((rng) => U_TURNS[1 + randomInt(rng, 3)]!, {
         aufOnly: true,
       })(rest);
@@ -165,7 +159,9 @@ const caseScrambler =
         auf: true,
       });
     return neutralScrambler(slice ? withOffset(draw, slice) : draw)(rest);
-  };
+  },
+  cases: set.cases,
+});
 
 /** All but DF and DB. */
 const NON_LINE_EDGES = [...U_LAYER, 4, 6, ...MIDDLE_EDGES];
@@ -338,57 +334,61 @@ export const scrambleMtl5ep = neutralScrambler(drawMtl5ep);
 /** `mtcdrll`: U corners random, DR and the U edges permuted, everything else solved. */
 export const scrambleMtcdrll = neutralScrambler(drawMtcdrll);
 
-/** `oll`: last-layer orientation follows the case, permutation random. */
-export const scrambleOll = caseScrambler(OLL_STATES, {
+const oll = caseScrambler(OLL, {
   corners: { permute: U_LAYER },
   edges: { permute: U_LAYER },
 });
+/** `oll`: last-layer orientation follows the case, permutation random. */
+export const scrambleOll = oll.scramble;
 
+const pll = caseScrambler(PLL);
 /** `pll`: last layer oriented, permutation follows the case, up to AUF. */
-export const scramblePll = caseScrambler(PLL_STATES, {}, "solved");
+export const scramblePll = pll.scramble;
 
-/** `coll`: U corners follow the case, U edges oriented but permuted. */
-export const scrambleColl = caseScrambler(COLL_STATES, {
+const coll = caseScrambler(COLL, {
   edges: { permute: U_LAYER },
 });
+/** `coll`: U corners follow the case, U edges oriented but permuted. */
+export const scrambleColl = coll.scramble;
 
+const cll = caseScrambler(CLL, { edges: free(U_LAYER) });
 /** `cll`: U corners follow the case, U edges random. */
-export const scrambleCll = caseScrambler(CLL_STATES, { edges: free(U_LAYER) });
+export const scrambleCll = cll.scramble;
 
+const cmll = caseScrambler(CLL, { edges: free(LAST_SIX_EDGES) }, "M");
 /** `cmll`: Roux blocks solved, U corners follow the case, last six edges random, plus M offset. */
-export const scrambleCmll = caseScrambler(
-  CLL_STATES,
-  { edges: free(LAST_SIX_EDGES) },
-  undefined,
-  "M",
-);
+export const scrambleCmll = cmll.scramble;
 
-/** `lsll2`: three slots solved, the last pair follows the case, last layer random. */
-export const scrambleLsll2 = caseScrambler(F2L_STATES, {
+const lsll2 = caseScrambler(F2L, {
   corners: free(U_LAYER),
   edges: free(U_LAYER),
 });
+/** `lsll2`: three slots solved, the last pair follows the case, last layer random. */
+export const scrambleLsll2 = lsll2.scramble;
 
 /** `zbls`: the same states as `lsll2`, named for practising ZBLS. */
 export const scrambleZbls = scrambleLsll2;
 
-/** `eols`: as `lsll2`, with all edges oriented. */
-export const scrambleEols = caseScrambler(EOLS_STATES, {
+const eols = caseScrambler(EOLS, {
   corners: free(U_LAYER),
   edges: { permute: U_LAYER },
 });
+/** `eols`: as `lsll2`, with all edges oriented. */
+export const scrambleEols = eols.scramble;
 
+const wvls = caseScrambler(WVLS, {
+  corners: { permute: U_LAYER },
+  edges: { permute: U_LAYER },
+});
 /** `wvls`: all edges oriented, the last pair joined above its slot, the other U corners twisted by the case. */
-export const scrambleWvls = caseScrambler(WVLS_STATES, {
-  corners: { permute: U_LAYER },
-  edges: { permute: U_LAYER },
-});
+export const scrambleWvls = wvls.scramble;
 
-/** `vls`: as `wvls`, with the other U edges flipped by the case as well. */
-export const scrambleVls = caseScrambler(VLS_STATES, {
+const vls = caseScrambler(VLS, {
   corners: { permute: U_LAYER },
   edges: { permute: U_LAYER },
 });
+/** `vls`: as `wvls`, with the other U edges flipped by the case as well. */
+export const scrambleVls = vls.scramble;
 
 export interface LengthOptions extends NeutralOptions {
   /** The most face turns the easy part may need. */
@@ -423,8 +423,9 @@ export const scrambleEasyxc = easyScrambler(
   randomEasyXcross,
 );
 
+const zbll = caseScrambler(ZBLL);
 /** `zbll`: last-layer edges oriented, the rest of the last layer follows the case, up to AUF. */
-export const scrambleZbll = caseScrambler(ZBLL_STATES, {}, "solved");
+export const scrambleZbll = zbll.scramble;
 
 export interface Zbllx2Options extends CaseOptions<ZbllCaseName> {
   /** The cases to choose from for the D layer. Has the same default as `cases`, which is for the U layer. */
@@ -434,14 +435,11 @@ export interface Zbllx2Options extends CaseOptions<ZbllCaseName> {
 /** `zbllx2`: independent ZBLL cases on U and D, each up to AUF, with the middle layer solved. */
 export function scrambleZbllx2(options: Zbllx2Options = {}): string {
   checkKeys(options, ["rng", "neutrality", "cases", "bottomCases"]);
-  const byDefault = zbllCases
-    .map(({ name }) => name)
-    .filter((name) => name !== "solved");
-  const { cases = byDefault, bottomCases = byDefault, ...rest } = options;
+  const { cases, bottomCases, ...rest } = options;
   const { rng = cryptoRng } = rest;
   // Outside the draw, as in `caseScrambler`.
-  const top = pickCase(rng, ZBLL_STATES, cases).cube;
-  const bottom = pickCase(rng, ZBLL_STATES, bottomCases, "bottomCases").cube;
+  const top = pickCase(rng, ZBLL, cases).cube;
+  const bottom = pickCase(rng, ZBLL, bottomCases, "bottomCases").cube;
   const fromAnyAngle = (r: Rng, cube: Cube) =>
     [U_TURNS[randomInt(r, 4)]!, cube, U_TURNS[randomInt(r, 4)]!].reduce(
       multiplyCubes,
@@ -451,8 +449,9 @@ export function scrambleZbllx2(options: Zbllx2Options = {}): string {
   )(rest);
 }
 
+const ttll = caseScrambler(TTLL);
 /** `ttll`: everything oriented, DFR in the U layer and a U corner in its slot, permuted by the case. */
-export const scrambleTtll = caseScrambler(TTLL_STATES);
+export const scrambleTtll = ttll.scramble;
 
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
@@ -476,16 +475,16 @@ export const scramblers = {
   mt6cp: { scramble: scrambleMt6cp },
   mtl5ep: { scramble: scrambleMtl5ep },
   mtcdrll: { scramble: scrambleMtcdrll },
-  oll: { scramble: scrambleOll, cases: ollCases },
-  pll: { scramble: scramblePll, cases: pllCases },
-  coll: { scramble: scrambleColl, cases: collCases },
-  cll: { scramble: scrambleCll, cases: cllCases },
-  cmll: { scramble: scrambleCmll, cases: cllCases },
-  lsll2: { scramble: scrambleLsll2, cases: f2lCases },
-  zbls: { scramble: scrambleZbls, cases: f2lCases },
-  eols: { scramble: scrambleEols, cases: eolsCases },
-  wvls: { scramble: scrambleWvls, cases: wvlsCases },
-  vls: { scramble: scrambleVls, cases: vlsCases },
+  oll,
+  pll,
+  coll,
+  cll,
+  cmll,
+  lsll2,
+  zbls: lsll2,
+  eols,
+  wvls,
+  vls,
   easyc: { scramble: scrambleEasyc },
   easyxc: { scramble: scrambleEasyxc },
   "2gen": { scramble: scramble2gen },
@@ -496,9 +495,9 @@ export const scramblers = {
   "3gen_L": { scramble: scramble3genL },
   RrU: { scramble: scrambleRrU },
   "333drud": { scramble: scramble333drud },
-  zbll: { scramble: scrambleZbll, cases: zbllCases },
-  zbllx2: { scramble: scrambleZbllx2, cases: zbllCases },
-  ttll: { scramble: scrambleTtll, cases: ttllCases },
+  zbll,
+  zbllx2: { scramble: scrambleZbllx2, cases: ZBLL.cases },
+  ttll,
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

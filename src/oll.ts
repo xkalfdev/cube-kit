@@ -1,5 +1,6 @@
 /** The orientation cases of the last layer, derived from the algorithms that solve them. */
 import {
+  caseSet,
   countViews,
   lastLayerDiagram,
   type Case,
@@ -85,12 +86,12 @@ const toState = (name: OllCaseName, cube: Cube): CaseState<OllCaseName> => ({
   cube,
 });
 
-export const OLL_STATES: readonly CaseState<OllCaseName>[] = [
+const OLL_STATES: readonly CaseState<OllCaseName>[] = [
   ...ALGORITHMS.map(([name, algorithm]) => toState(name, solvedBy(algorithm))),
   toState("oriented", SOLVED),
 ];
 
+export const OLL = caseSet<Case<OllCaseName>>(OLL_STATES);
+
 /** The 57 OLL cases and `oriented`. Weights are out of 216. */
-export const ollCases: readonly Case<OllCaseName>[] = OLL_STATES.map(
-  ({ info }) => info,
-);
+export const ollCases = OLL.cases;

@@ -27,6 +27,24 @@ export interface CaseState<Name extends string> {
   readonly cube: Cube;
 }
 
+/** The cases of a scramble type, with what only the type itself needs to know about them. */
+export interface CaseSet<Info extends Case = Case> {
+  readonly states: readonly { readonly info: Info; readonly cube: Cube }[];
+  /** The public list. */
+  readonly cases: readonly Info[];
+  /** The case that needs nothing but AUF, if there is one. It only comes up on request. */
+  readonly aufOnly?: Info["name"];
+}
+
+export const caseSet = <Info extends Case>(
+  states: CaseSet<Info>["states"],
+  aufOnly?: Info["name"],
+): CaseSet<Info> => ({
+  states,
+  cases: states.map(({ info }) => info),
+  aufOnly,
+});
+
 /** Counts the different diagrams that `draw` gives when U is turned before and after `cube`. */
 export const countViews = (cube: Cube, draw: (cube: Cube) => string): number =>
   new Set(
@@ -74,16 +92,21 @@ export function lastLayerDiagram(cube: Cube): string {
   return diagram.join("");
 }
 
-/** Picks one of the `allowed` cases, given as the named `option`, at random and following their weights. */
-export function pickCase<Name extends string>(
+/**
+ * Picks one of the `allowed` cases, given as the named `option`, at random and following their weights. By
+ * default that is any case but the one that only needs AUF.
+ */
+export function pickCase<Info extends Case>(
   rng: Rng,
-  states: readonly CaseState<Name>[],
-  allowed: readonly Name[],
+  { states, aufOnly }: CaseSet<Info>,
+  allowed: readonly Info["name"][] = states
+    .map(({ info }) => info.name)
+    .filter((name) => name !== aufOnly),
   option = "cases",
-): CaseState<Name> {
+): CaseSet<Info>["states"][number] {
+  const names: string[] = states.map(({ info }) => info.name);
   if (!Array.isArray(allowed) || allowed.length === 0)
     throw new Error(`${option} must be a list of at least one case`);
-  const names = states.map(({ info }) => info.name);
   const unknown = allowed.filter((name) => !names.includes(name));
   if (unknown.length > 0)
     throw new Error(

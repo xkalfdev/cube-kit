@@ -1,12 +1,13 @@
 /** The last-layer corner cases that `coll`, `cll` and `cmll` share, found by enumeration. */
 import {
+  caseSet,
   countViews,
   lastLayerDiagram,
   type Case,
   type CaseState,
 } from "./cases";
 import { SOLVED, type Cube } from "./cube";
-import { OLL_STATES, type OllCaseName } from "./oll";
+import { OLL, type OllCaseName } from "./oll";
 
 /** Two U corner positions, numbered as in `Orbit`. */
 type Swap = readonly [number, number];
@@ -35,7 +36,7 @@ function cornerCase<Name extends string>(
 ) {
   const perm = [...SOLVED.corners.perm];
   [perm[a], perm[b]] = [perm[b]!, perm[a]!];
-  const { ori } = OLL_STATES.find(({ info }) => info.name === oll)!.cube
+  const { ori } = OLL.states.find(({ info }) => info.name === oll)!.cube
     .corners;
   return { name, cube: { corners: { perm, ori }, edges: SOLVED.edges } };
 }
@@ -84,8 +85,8 @@ const isEdge = (place: number) =>
 
 const cllDiagram = (cube: Cube) => cornerDiagram(cube, isEdge);
 
-export const CLL_STATES: readonly CaseState<CornerCaseName>[] =
-  CORNER_CASES.map(({ name, cube }) => ({
+const CLL_STATES: readonly CaseState<CornerCaseName>[] = CORNER_CASES.map(
+  ({ name, cube }) => ({
     info: {
       name,
       // Each angle is counted once for each of the four turns of U that could follow it.
@@ -93,22 +94,23 @@ export const CLL_STATES: readonly CaseState<CornerCaseName>[] =
       diagram: cllDiagram(cube),
     },
     cube,
-  }));
+  }),
+);
 
 /** The same cases with diagrams that show the edges oriented. */
-export const COLL_STATES: readonly CaseState<CornerCaseName>[] = CLL_STATES.map(
+const COLL_STATES: readonly CaseState<CornerCaseName>[] = CLL_STATES.map(
   ({ info, cube }) => ({
     info: { ...info, diagram: cornerDiagram(cube, isSideOfEdge) },
     cube,
   }),
 );
 
+export const COLL = caseSet<Case<CornerCaseName>>(COLL_STATES);
+
 /** The corner cases of `coll`. Weights are out of 162. */
-export const collCases: readonly Case<CornerCaseName>[] = COLL_STATES.map(
-  ({ info }) => info,
-);
+export const collCases = COLL.cases;
+
+export const CLL = caseSet<Case<CornerCaseName>>(CLL_STATES);
 
 /** The corner cases of `cll` and `cmll`: as `collCases`, with the edges grey. */
-export const cllCases: readonly Case<CornerCaseName>[] = CLL_STATES.map(
-  ({ info }) => info,
-);
+export const cllCases = CLL.cases;
