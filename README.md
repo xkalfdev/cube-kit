@@ -99,6 +99,7 @@ These types take only `rng`.
 | Type    | What the scramble gives                                           | Notation                                                                                      |
 | ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `222`   | 2x2x2: any state at least 4 moves from solved, all equally likely | Exactly 11 moves of U, R and F                                                                |
+| `444`   | 4x4x4: any state at least 2 moves from solved, all equally likely | `Rw`, `Uw` and `Fw` turn the two layers on that side; usually 44 to 48 moves                  |
 | `555`   | 5x5x5: 60 random moves                                            | `Rw` turns the two layers on the right, and so on                                             |
 | `666`   | 6x6x6: 80 random moves                                            | `Rw` turns two layers and `3Rw` three, and so on                                              |
 | `777`   | 7x7x7: 100 random moves                                           | As for `666`                                                                                  |
@@ -270,6 +271,8 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 ## The first call
 
 Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
+
+`444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 
