@@ -2,8 +2,12 @@ import { randomCube, type Cube } from "./cube";
 import {
   scramble2gen,
   scramble2genl,
+  scramble333drud,
+  scramble3genF,
+  scramble3genL,
   scrambleHalf,
   scrambleRoux,
+  scrambleRrU,
 } from "./move-groups";
 import { cryptoRng, type Rng } from "./random";
 import { generate } from "./solver";
@@ -37,6 +41,10 @@ export const scramblers = {
   "2genl": { scramble: scramble2genl },
   half: { scramble: scrambleHalf },
   roux: { scramble: scrambleRoux },
+  "3gen_F": { scramble: scramble3genF },
+  "3gen_L": { scramble: scramble3genL },
+  RrU: { scramble: scrambleRrU },
+  "333drud": { scramble: scramble333drud },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
@@ -48,6 +56,9 @@ export type OptionsFor<T extends ScrambleType> = NonNullable<
 
 /**
  * Returns a scramble in WCA notation. Applying it to a solved cube gives the practice state.
+ *
+ * `3gen_F`, `3gen_L`, `RrU` and `333drud` give a state that can be solved with the moves they are named
+ * after, but the scramble itself may use any face.
  *
  * @throws if `type` is unknown or an option is invalid.
  */

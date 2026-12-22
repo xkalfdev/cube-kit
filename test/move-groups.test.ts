@@ -1,10 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   scramble,
   scramble2gen,
   scramble2genl,
+  scramble333drud,
+  scramble3genF,
+  scramble3genL,
   scrambleHalf,
   scrambleRoux,
+  scrambleRrU,
   scramblers,
 } from "../src/index";
 import { apply, colourAt, fingerprint, pieces, SOLVED } from "./simulator";
@@ -43,18 +47,20 @@ const cornerPermutation = (cube: typeof SOLVED) =>
 /** The colour of the centre on the U face, which tells how far the M slice is offset. */
 const topCentre = (cube: typeof SOLVED) => colourAt(cube, [0, 1, 0], "U");
 
-/** Checks that each piece that moves at all is equally often in each place and orientation it can have. */
+/** Checks that every place in `among` that changes at all holds each piece, each way up, equally often. */
 function expectUniformPieces(
   cubes: (typeof SOLVED)[],
   kind: "corner" | "edge",
   places: number,
   orientations: number,
+  among = pieces(SOLVED, kind).map(({ piece }) => piece),
 ): void {
   const placed = cubes.map((cube) => pieces(cube, kind));
-  const moving = pieces(SOLVED, kind)
-    .map(({ piece }) => piece)
-    .filter((i) => placed.some((all) => all[i]!.piece !== i));
-  for (const i of moving) {
+  const changing = among.filter((i) =>
+    placed.some((all) => all[i]!.piece !== i),
+  );
+  expect(changing).not.toBeEmpty();
+  for (const i of changing) {
     expectUniform(
       placed.map((all) => `${all[i]!.piece} ${all[i]!.orientation}`),
       places * orientations,
@@ -81,18 +87,6 @@ describe.each([
       expect(fingerprint(apply(moves.join(" ")))).not.toBe(fingerprint(SOLVED));
     }
   });
-
-  test("draws again for a solved cube or one a single turn away", () => {
-    // Too rare to meet by chance. Zeros pick the identity, and one other value usually a cube near it.
-    for (let position = 0; position < 20; position++) {
-      for (let value = 0; value < 1; value += 0.1) {
-        const draws = new Array<number>(20).fill(0).with(position, value);
-        const rest = seeded(7);
-        const moves = scramble(type, { rng: () => draws.shift() ?? rest() });
-        expect(moves.split(" ").length).toBeGreaterThanOrEqual(2);
-      }
-    }
-  }, 60_000);
 
   test("the same seed gives the same scramble, and different seeds differ", () => {
     const first = scramble(type, { rng: seeded(3) });
@@ -137,6 +131,157 @@ describe("small move groups are sampled uniformly", () => {
   }, 60_000);
 });
 
+/** The solved positions of all pieces, centres included, with a sticker out of place. */
+const movedPieces = (cube: typeof SOLVED) =>
+  new Set(
+    cube
+      .filter(
+        ({ position, normal }, i) =>
+          String([position, normal]) !==
+          String([SOLVED[i]!.position, SOLVED[i]!.normal]),
+      )
+      .map(({ piece }) => piece),
+  );
+
+const ROTATION = / x[2']?$/;
+
+describe.each([
+  { type: "3gen_F", untouched: ["-1,-1,-1", "-1,-1,0", "-1,0,-1", "0,-1,-1"] },
+  { type: "3gen_L", untouched: ["0,-1,1", "0,-1,-1"] },
+  {
+    type: "RrU",
+    untouched: ["-1,-1,1", "-1,-1,-1", "-1,-1,0", "-1,0,1", "-1,0,-1"],
+  },
+  { type: "333drud", untouched: [] },
+] as const)("scramble('$type')", ({ type, untouched }) => {
+  let scrambles: string[];
+  let cubes: (typeof SOLVED)[];
+  beforeAll(() => {
+    const rng = seeded(20);
+    scrambles = Array.from({ length: 1500 }, () => scramble(type, { rng }));
+    cubes = scrambles.map((moves) => apply(moves));
+  }, 60_000);
+  const oriented = (kind: "corner" | "edge") =>
+    cubes.every((cube) => pieces(cube, kind).every((p) => p.orientation === 0));
+
+  test("is 2-21 face turns, then a rotation exactly when the centres move", () => {
+    scrambles.forEach((moves, i) => {
+      const turns = moves.replace(ROTATION, "").split(" ");
+      expect(turns.length).toBeWithin(2, 22);
+      for (const turn of turns) expect(turn).toMatch(/^[URFDLB][2']?$/);
+      expect(ROTATION.test(moves)).toBe(topCentre(cubes[i]!) !== "U");
+      expect(movedPieces(cubes[i]!).size).toBeGreaterThan(0);
+    });
+  }, 60_000);
+
+  test("leaves exactly the pieces its moves cannot reach solved", () => {
+    const moved = new Set(cubes.flatMap((cube) => [...movedPieces(cube)]));
+    const centres =
+      type === "RrU"
+        ? ["1,0,0", "-1,0,0"]
+        : ["1,0,0", "-1,0,0", "0,1,0", "0,-1,0", "0,0,1", "0,0,-1"];
+    expect(
+      SOLVED.map(({ piece }) => piece)
+        .filter((piece) => !moved.has(piece))
+        .sort(),
+    ).toEqual(
+      SOLVED.map(({ piece }) => piece)
+        .filter((piece) =>
+          ([...untouched, ...centres] as string[]).includes(piece),
+        )
+        .sort(),
+    );
+  }, 60_000);
+
+  // Together with the pieces left solved, these say which states are in the group and that all are as likely.
+  switch (type) {
+    case "3gen_F":
+      test("every other piece is anywhere, turned any way", () => {
+        expectUniformPieces(cubes, "corner", 7, 3);
+        expectUniformPieces(cubes, "edge", 9, 2);
+      }, 60_000);
+      break;
+    case "3gen_L":
+      test("edges stay oriented, and every other piece is anywhere", () => {
+        expect(oriented("edge")).toBe(true);
+        expectUniformPieces(cubes, "corner", 8, 3);
+        expectUniformPieces(cubes, "edge", 10, 1);
+      }, 60_000);
+      break;
+    case "RrU":
+      test("all four centre positions occur, equally often", () => {
+        expectUniform(cubes.map(topCentre), 4);
+      }, 60_000);
+      test("corners are arranged as turning only R and U can", () => {
+        // Rw moves corners just as R does.
+        const [right, up] = ["R", "U"].map((move) =>
+          pieces(apply(move), "corner").map(({ piece }) => piece),
+        );
+        const reachable = new Set([cornerPermutation(SOLVED)]);
+        for (const arrangement of reachable) {
+          const placed = arrangement.split(",");
+          for (const turn of [right!, up!])
+            reachable.add(turn.map((from) => placed[from]!).join());
+        }
+        expect(reachable.size).toBe(120);
+        for (const cube of cubes)
+          expect(reachable.has(cornerPermutation(cube))).toBe(true);
+        expectUniform(cubes.map(cornerPermutation), 120);
+        expectUniformPieces(cubes, "corner", 6, 3);
+        expectUniformPieces(cubes, "edge", 9, 2);
+      }, 60_000);
+      break;
+    case "333drud":
+      test("everything stays oriented, and middle-layer edges in the middle layer", () => {
+        expect(oriented("corner")).toBe(true);
+        expect(oriented("edge")).toBe(true);
+        for (const cube of cubes) {
+          for (const { piece, position } of cube) {
+            const startsInMiddle = piece.split(",")[1] === "0";
+            expect(position[1] === 0).toBe(startsInMiddle);
+          }
+        }
+        expectUniformPieces(cubes, "corner", 8, 1);
+        // U and D together move every edge but the middle layer's.
+        const [outer, middle] = [false, true].map((stays) =>
+          pieces(apply("U D"), "edge")
+            .map(({ piece }, i) => (stays === (piece === i) ? i : -1))
+            .filter((i) => i >= 0),
+        );
+        expectUniformPieces(cubes, "edge", 8, 1, outer);
+        expectUniformPieces(cubes, "edge", 4, 1, middle);
+      }, 60_000);
+      break;
+  }
+});
+
+test.each([
+  "2gen",
+  "2genl",
+  "half",
+  "roux",
+  "3gen_F",
+  "3gen_L",
+  "RrU",
+  "333drud",
+] as const)(
+  "scramble('%s') draws again for a solved cube or one a single turn away",
+  (type) => {
+    // Too rare to meet by chance. Zeros pick the identity, and one other value usually a cube near it.
+    for (let position = 0; position < 24; position++) {
+      for (let value = 0; value < 1; value += 0.1) {
+        const draws = new Array<number>(24).fill(0).with(position, value);
+        const rest = seeded(7);
+        const moves = scramble(type, { rng: () => draws.shift() ?? rest() });
+        expect(
+          moves.replace(ROTATION, "").split(" ").length,
+        ).toBeGreaterThanOrEqual(2);
+      }
+    }
+  },
+  60_000,
+);
+
 test("each type's tables are built on its first call only, without the main solver's", () => {
   // A fresh process, because this one has already scrambled. It counts typed array elements being created.
   const script = `
@@ -173,6 +318,10 @@ test.each([
   ["2genl", scramble2genl],
   ["half", scrambleHalf],
   ["roux", scrambleRoux],
+  ["3gen_F", scramble3genF],
+  ["3gen_L", scramble3genL],
+  ["RrU", scrambleRrU],
+  ["333drud", scramble333drud],
 ] as const)(
   "the named function and the record produce what scramble('%s') does",
   (type, named) => {
