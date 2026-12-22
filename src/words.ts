@@ -12,6 +12,29 @@ export interface Move {
   readonly perm: Perm;
 }
 
+/** What to add to the name of a turn for each of its powers, by how many of them there are. */
+const SUFFIXES: Readonly<Record<number, readonly string[]>> = {
+  1: [""],
+  2: ["", "'"],
+  3: ["", "2", "'"],
+};
+
+/** All moves that repeat one of `turns`, given by name: `R`, `R2` and `R'` for a quarter turn `R`. */
+export const powersOf = (turns: Readonly<Record<string, Perm>>): Move[] =>
+  Object.entries(turns).flatMap(([name, turn], generator) => {
+    const perms = [turn];
+    for (;;) {
+      const next = compose(perms.at(-1)!, turn);
+      if (next.every((from, i) => from === i)) break;
+      perms.push(next);
+    }
+    return perms.map((perm, i) => ({
+      name: name + SUFFIXES[perms.length]![i]!,
+      generator,
+      perm,
+    }));
+  });
+
 /** What the moves do to a few points, with every reachable arrangement of them numbered. Solved is 0. */
 interface Projection {
   index(perm: Perm): number;

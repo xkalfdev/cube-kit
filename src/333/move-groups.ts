@@ -1,11 +1,10 @@
 /** Scrambles to a random element of the group that a few moves generate. */
 import { ORIENTATIONS, SOLVED, type Cube, type Orbit } from "./cube";
 import { compose, groupSampler, invert, type Perm } from "../groups";
-import { rotationAfter } from "./offsets";
+import { held } from "./held";
 import { drawCube } from "./draw";
-import { redraw, scrambler } from "../options";
-import type { Rng } from "../random";
-import { wordFinder, type Move } from "../words";
+import { lazyScrambler, redraw } from "../options";
+import { powersOf, wordFinder, type Move } from "../words";
 import { generate } from "./solver";
 import { cubeAfter, FACES } from "./turns";
 
@@ -91,24 +90,14 @@ type Generator = Turn | `${Turn}2`;
 /** The moves of a group. A half turn generates only itself; a quarter turn, all three turns. */
 function movesOf(generators: readonly Generator[]): Move[] {
   const turns = quarterTurns();
-  return generators.flatMap((name, generator) => {
-    const layer = name.replace("2", "") as Turn;
-    const quarter = turns[layer];
-    const half = compose(quarter, quarter);
-    const double = { name: `${layer}2`, generator, perm: half };
-    if (name !== layer) return [double];
-    return [
-      { name: layer, generator, perm: quarter },
-      double,
-      { name: `${layer}'`, generator, perm: compose(half, quarter) },
-    ];
-  });
-}
-
-/** A scrambler whose tables are built on its first call. */
-function lazyScrambler(build: () => (rng: Rng) => string[]) {
-  let draw: ReturnType<typeof build> | undefined;
-  return scrambler((rng) => (draw ??= build())(rng).join(" "));
+  return powersOf(
+    Object.fromEntries(
+      generators.map((name) => {
+        const quarter = turns[name.replace("2", "") as Turn];
+        return [name, name in turns ? quarter : compose(quarter, quarter)];
+      }),
+    ),
+  );
 }
 
 /** For groups small enough to solve using only their own moves. The scramble is as short as possible. */
@@ -158,7 +147,7 @@ const largeGroup = (generators: readonly Generator[]) =>
           rotateLike: rotation?.name.replace("x", "R"),
         };
       }, rng);
-      return [...generate(cube), ...rotationAfter(cube)];
+      return held(cube, generate(cube));
     };
   });
 

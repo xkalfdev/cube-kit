@@ -1,6 +1,9 @@
-/** Practice states whose centres are turned relative to the solved pieces. */
+/**
+ * How a cube is held after a scramble. Practice states whose centres are turned relative to the solved pieces end
+ * with a rotation of the whole cube, as face turns can't move the centres.
+ */
 import { multiplyCubes, type Cube } from "./cube";
-import type { Draw, HeldCube } from "./draw";
+import type { Draw } from "./draw";
 import { randomInt } from "../random";
 import {
   faceOf,
@@ -11,6 +14,12 @@ import {
   moveOf,
 } from "./turns";
 
+/** A cube seen from its centres, with the turn of the whole cube that shows it as it should be held. */
+export interface HeldCube extends Cube {
+  /** The face turn that turns the same way, such as `L2`, so it can be renamed like any other move. */
+  readonly rotateLike?: string;
+}
+
 /** The faces on either side of each slice. The slice turns in the direction of the second. */
 const SLICES = { M: ["R", "L"], E: ["U", "D"] } as const;
 
@@ -19,7 +28,7 @@ const SLICES = { M: ["R", "L"], E: ["U", "D"] } as const;
  * so M becomes R L' and then the whole cube turned like L, and E becomes U D' and the cube turned like D.
  */
 export const withOffset =
-  (draw: Draw<Cube>, slice: keyof typeof SLICES): Draw =>
+  (draw: Draw<Cube>, slice: keyof typeof SLICES): Draw<HeldCube> =>
   (rng) => {
     const cube = draw(rng);
     const quarterTurns = randomInt(rng, 4);
@@ -44,9 +53,13 @@ function rotationLike(move: string): string {
   return "yxz".charAt(face % 3) + MOVE_NAMES[like]!.slice(1);
 }
 
-/** What a scramble has to end with so that the cube is held right: one rotation or none. `rename` is applied first. */
-export const rotationAfter = (
+/** A whole scramble: `moves`, which lead to the cube, and the rotation that makes it held right, if any. */
+export const held = (
   { rotateLike }: HeldCube,
+  moves: readonly string[],
+  /** Applied to everything, to put the cube on other colours. */
   rename = (move: string) => move,
-): string[] =>
-  rotateLike === undefined ? [] : [rotationLike(rename(rotateLike))];
+): string[] => [
+  ...moves.map(rename),
+  ...(rotateLike === undefined ? [] : [rotationLike(rename(rotateLike))]),
+];

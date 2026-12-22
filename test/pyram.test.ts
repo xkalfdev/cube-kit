@@ -9,160 +9,40 @@ import {
   seeded,
   times,
 } from "./helpers";
-
-/**
- * A Pyraminx simulator that shares nothing with the package: 36 stickers in space, turned by real rotations.
- * The corners are four of a cube's, so that every turn of 120 degrees keeps whole coordinates.
- */
-type Vector = readonly [x: number, y: number, z: number];
-
-/** With U on top and its face U-L-R in front, L is on the left and B behind. */
-const CORNERS: Record<string, Vector> = {
-  U: [1, 1, 1],
-  L: [1, -1, -1],
-  R: [-1, 1, -1],
-  B: [-1, -1, 1],
-};
-const NAMES = Object.keys(CORNERS);
-const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vector, b: Vector): Vector => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-/**
- * The middle of each sticker, by its weights on the corners of its face, in ninths. A face has a sticker on each
- * tip (7, 1, 1), on each centre piece below a tip (5, 2, 2) and on each edge (4, 4, 1).
- */
-const PLACES = [
-  { kind: "tip", weights: [7, 1, 1] },
-  { kind: "centre", weights: [5, 2, 2] },
-  { kind: "edge", weights: [1, 4, 4] },
-].flatMap(({ kind, weights }) =>
-  NAMES.flatMap((away) => {
-    const face = NAMES.filter((name) => name !== away);
-    return face.map((_, turn) => ({
-      kind,
-      /** The corner opposite the sticker's face, which stands for its colour. */
-      away,
-      /** For a tip or a centre, its corner. */
-      corner: face[turn]!,
-      at: [0, 1, 2].map((axis) =>
-        face.reduce(
-          (sum, name, i) =>
-            sum + weights[(i - turn + 3) % 3]! * CORNERS[name]![axis]!,
-          0,
-        ),
-      ) as unknown as Vector,
-    }));
-  }),
-);
-
-/** Rotates `v` 120 degrees clockwise as seen by someone looking at the corner `n` from outside. */
-const turnClockwise = (v: Vector, n: Vector): Vector => {
-  const sideways = cross(v, n);
-  const along = dot(v, n);
-  return [0, 1, 2].map(
-    (i) => (sideways[i]! - v[i]! + n[i]! * along) / 2,
-  ) as unknown as Vector;
-};
-
-/** A puzzle is the sticker at each place. Stickers are numbered by their places when solved. */
-type Puzzle = readonly number[];
-const SOLVED: Puzzle = PLACES.map((_, i) => i);
-
-/** Per move, the place each place gets its sticker from. */
-const MOVES = new Map(
-  Object.entries(CORNERS).flatMap(([name, corner]) =>
-    [
-      { move: name, weight: 4 },
-      { move: name.toLowerCase(), weight: 7 },
-    ].flatMap(({ move, weight }) => {
-      const once = [...SOLVED];
-      PLACES.forEach(({ at }, i) => {
-        // How near a sticker is to the corner: this is 4 * weight - 9.
-        if (dot(at, corner) < 4 * weight - 9) return;
-        const to = String(turnClockwise(at, corner));
-        once[PLACES.findIndex((place) => String(place.at) === to)] = i;
-      });
-      return [
-        [move, once],
-        [`${move}'`, once.map((from) => once[from]!)],
-      ] as const;
-    }),
-  ),
-);
-const BIG_MOVES = [...MOVES.keys()].filter((name) => /[A-Z]/.test(name));
-
-const turn = (puzzle: Puzzle, move: string): Puzzle =>
-  MOVES.get(move)!.map((from) => puzzle[from]!);
-const apply = (moves: string, puzzle = SOLVED): Puzzle =>
-  moves.split(" ").filter(Boolean).reduce(turn, puzzle);
+import {
+  apply,
+  BIG_MOVES,
+  CORNERS,
+  dot,
+  MOVES,
+  NAMES,
+  PLACES,
+  SOLVED,
+  turn,
+  type Puzzle,
+} from "./pyram-simulator";
+import { at, searchStates } from "./search";
 
 const placesOf = (wanted: string) =>
   SOLVED.filter((i) => PLACES[i]!.kind === wanted);
 
-/** Numbers every arrangement of the stickers at `places` that moves of whole corners can give. */
-function enumerate(places: readonly number[]) {
-  const keyOf = (puzzle: Puzzle) =>
-    String(places.map((place) => puzzle[place]!));
-  const puzzles = [SOLVED];
-  const numbers = new Map([[keyOf(SOLVED), 0]]);
-  const next: number[][] = [];
-  for (const puzzle of puzzles)
-    next.push(
-      BIG_MOVES.map((move) => {
-        const after = turn(puzzle, move);
-        const key = keyOf(after);
-        if (!numbers.has(key)) numbers.set(key, puzzles.push(after) - 1);
-        return numbers.get(key)!;
-      }),
-    );
-  return {
-    size: puzzles.length,
-    next: Uint16Array.from(next.flat()),
-    of: (puzzle: Puzzle) => numbers.get(keyOf(puzzle))!,
-  };
-}
-
-// Together, these are the whole state but for the tips.
-const edges = enumerate(placesOf("edge"));
-const centres = enumerate(placesOf("centre"));
-const UNSEEN = 255;
-
-/** How many moves every state needs without its tips, by breadth-first search. */
-function measureDistances(): Uint8Array {
-  const distances = new Uint8Array(edges.size * centres.size).fill(UNSEEN);
-  const queue = new Uint32Array(distances.length);
-  distances[0] = 0;
-  let end = 1;
-  for (let i = 0; i < end; i++) {
-    const state = queue[i]!;
-    const e = Math.floor(state / centres.size) * BIG_MOVES.length;
-    const c = (state % centres.size) * BIG_MOVES.length;
-    for (let m = 0; m < BIG_MOVES.length; m++) {
-      const after = edges.next[e + m]! * centres.size + centres.next[c + m]!;
-      if (distances[after] !== UNSEEN) continue;
-      distances[after] = distances[state]! + 1;
-      queue[end++] = after;
-    }
-  }
-  return distances;
-}
-
 let distances: Uint8Array;
+let stateOf: (puzzle: Puzzle) => number;
+let looksOf: (state: number) => readonly [number, number];
 beforeAll(() => {
-  distances = measureDistances();
+  // Together, these are the whole state but for the tips.
+  ({ distances, stateOf, looksOf } = searchStates(
+    BIG_MOVES.map((move) => MOVES.get(move)!),
+    at(placesOf("edge")),
+    at(placesOf("centre")),
+  ));
 }, 20_000);
-
-const stateOf = (puzzle: Puzzle) =>
-  edges.of(puzzle) * centres.size + centres.of(puzzle);
 
 /** For each corner, the place of one sticker of its tip and those of all stickers of its centre. */
 const TIPS = NAMES.map((name) => {
-  const at = (kind: string) =>
+  const placesAt = (kind: string) =>
     placesOf(kind).filter((i) => PLACES[i]!.corner === name);
-  return { tip: at("tip")[0]!, centre: at("centre") };
+  return { tip: placesAt("tip")[0]!, centre: placesAt("centre") };
 });
 /** How far each tip is turned from the centre below it: which of the centre's stickers has the tip's colour. */
 const tipsOf = (puzzle: Puzzle) =>
@@ -216,7 +96,6 @@ describe("simulator", () => {
 
   test("there are 933,120 states without the tips, none more than 11 moves from solved", () => {
     const perDistance = count(distances);
-    expect(perDistance.has(UNSEEN)).toBe(false);
     expect(distances.length).toBe(933_120);
     // As published for the Pyraminx without its tips.
     expect(
@@ -291,11 +170,8 @@ describe("scramble('pyram')", () => {
     // The few states left out don't show here. All 11,520 arrangements of the edges would leave too few samples
     // for each, so 16 share a count.
     const states = puzzles.map(stateOf);
-    expectUniform(
-      count(states.map((state) => Math.floor(state / centres.size) % 720)),
-      720,
-    );
-    expectUniform(count(states.map((state) => state % centres.size)), 81);
+    expectUniform(count(states.map((state) => looksOf(state)[0] % 720)), 720);
+    expectUniform(count(states.map((state) => looksOf(state)[1])), 81);
     for (const place of placesOf("edge"))
       expectUniform(count(puzzles.map((puzzle) => puzzle[place]!)), 12);
   });

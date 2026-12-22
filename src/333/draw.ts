@@ -4,14 +4,8 @@ import { redraw } from "../options";
 import type { Rng } from "../random";
 import { MOVE_CUBES } from "./turns";
 
-/** A cube seen from its centres, with the turn of the whole cube that shows it as it should be held. */
-export interface HeldCube extends Cube {
-  /** The face turn that turns the same way, such as `L2`, so it can be renamed like any other move. */
-  readonly rotateLike?: string;
-}
-
 /** Draws a cube, or nothing if the draw has to be repeated. */
-export type Draw<T extends Cube = HeldCube> = (rng: Rng) => T | undefined;
+export type Draw<T extends Cube> = (rng: Rng) => T | undefined;
 
 /**
  * Whether the cube is solved or one face turn away, which is too easy to be a scramble. This has to look at

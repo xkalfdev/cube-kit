@@ -1,4 +1,4 @@
-/** What every scrambler shares: checking its options and drawing again when a draw is no use. */
+/** Checking options, and what every scrambler shares: drawing again when a draw is no use. */
 import { cryptoRng, type Rng } from "./random";
 
 /** Options every scramble type accepts. */
@@ -7,19 +7,26 @@ export interface ScrambleOptions {
   rng?: Rng;
 }
 
-/** Throws unless `value` is an object with nothing given under any key that isn't in `known`. */
-export function checkKeys(value: object, known: readonly string[]): void {
+/**
+ * Throws unless `value` is an object with nothing given under any key that isn't in `known`. `kind` is what the
+ * keys are called in the message.
+ */
+export function checkKeys(
+  value: object,
+  known: readonly string[],
+  kind: "option" | "colour" = "option",
+): void {
   // Callers without type checking can pass anything.
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new Error(
-      `Options must be an object. Supported here: ${known.join(", ")}`,
+      `${kind === "option" ? "Options" : "Colours"} must be an object. Supported here: ${known.join(", ")}`,
     );
   const unknown = Object.entries(value).find(
     ([key, given]) => given !== undefined && !known.includes(key),
   );
   if (unknown)
     throw new Error(
-      `Unsupported option "${unknown[0]}". Supported here: ${known.join(", ")}`,
+      `Unsupported ${kind} "${unknown[0]}". Supported here: ${known.join(", ")}`,
     );
 }
 
@@ -30,6 +37,12 @@ export const scrambler =
     checkKeys(options, ["rng"]);
     return make(options.rng ?? cryptoRng);
   };
+
+/** As `scrambler`, for one that first has to build tables. It does so on its first call, and gives single moves. */
+export function lazyScrambler(build: () => (rng: Rng) => string[]) {
+  let make: ReturnType<typeof build> | undefined;
+  return scrambler((rng) => (make ??= build())(rng).join(" "));
+}
 
 /** More than any working random source needs: the most restrictive types are trivial half of the time. */
 const MAX_DRAWS = 1000;

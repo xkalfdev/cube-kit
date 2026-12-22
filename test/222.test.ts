@@ -10,6 +10,7 @@ import {
   seeded,
   times,
 } from "./helpers";
+import { searchStates } from "./search";
 
 /**
  * A 2x2x2 simulator that shares nothing with the package: 24 stickers in space, turned by real rotations.
@@ -73,7 +74,6 @@ const MOVES = new Map(
     ] as const;
   }),
 );
-const MOVE_NAMES = [...MOVES.keys()];
 
 const apply = (moves: string, cube = SOLVED): Cube =>
   moves
@@ -86,58 +86,16 @@ const cornerOf = (sticker: number) => Math.floor(sticker / 3);
 /** Whether a sticker has the colour of U or D. */
 const isUpOrDown = (sticker: number) => PLACES[sticker]!.axis === 1;
 
-/** Numbers every pattern that recolouring the stickers of a reachable cube can give. */
-function enumerate(colour: (sticker: number) => number) {
-  const patterns = [SOLVED.map(colour)];
-  const numbers = new Map([[String(patterns[0]), 0]]);
-  const next: number[][] = [];
-  for (const pattern of patterns)
-    next.push(
-      [...MOVES.values()].map((from) => {
-        const after = from.map((place) => pattern[place]!);
-        const key = String(after);
-        if (!numbers.has(key)) numbers.set(key, patterns.push(after) - 1);
-        return numbers.get(key)!;
-      }),
-    );
-  return {
-    size: patterns.length,
-    next: Uint16Array.from(next.flat()),
-    of: (cube: Cube) => numbers.get(String(cube.map(colour)))!,
-  };
-}
-
-// Where the corners are and where the U and D stickers show are together the whole state.
-const permutation = enumerate(cornerOf);
-const twist = enumerate((sticker) => Number(isUpOrDown(sticker)));
-const UNSEEN = 255;
-
-const stateOf = (cube: Cube) =>
-  permutation.of(cube) * twist.size + twist.of(cube);
-
-/** How many moves every reachable state needs, by breadth-first search. */
-function measureDistances(): Uint8Array {
-  const distances = new Uint8Array(permutation.size * twist.size).fill(UNSEEN);
-  const queue = new Uint32Array(distances.length);
-  distances[0] = 0;
-  let end = 1;
-  for (let i = 0; i < end; i++) {
-    const state = queue[i]!;
-    const p = Math.floor(state / twist.size) * MOVE_NAMES.length;
-    const t = (state % twist.size) * MOVE_NAMES.length;
-    for (let m = 0; m < MOVE_NAMES.length; m++) {
-      const after = permutation.next[p + m]! * twist.size + twist.next[t + m]!;
-      if (distances[after] !== UNSEEN) continue;
-      distances[after] = distances[state]! + 1;
-      queue[end++] = after;
-    }
-  }
-  return distances;
-}
-
 let distances: Uint8Array;
+let stateOf: (cube: Cube) => number;
+let looksOf: (state: number) => readonly [number, number];
 beforeAll(() => {
-  distances = measureDistances();
+  // Where the corners are and where the U and D stickers show are together the whole state.
+  ({ distances, stateOf, looksOf } = searchStates(
+    [...MOVES.values()],
+    (cube) => cube.map(cornerOf),
+    (cube) => cube.map(isUpOrDown),
+  ));
 }, 20_000);
 
 describe("simulator", () => {
@@ -167,7 +125,6 @@ describe("simulator", () => {
 
   test("there are 3,674,160 states, none more than 11 moves from solved", () => {
     const perDistance = count(distances);
-    expect(perDistance.has(UNSEEN)).toBe(false);
     expect(distances.length).toBe(3_674_160);
     // As published for the 2x2x2 in half-turn metric.
     expect(
@@ -225,11 +182,8 @@ describe("scramble('222')", () => {
         expectFrequency(perDistance.get(distance) ?? 0, samples, n / total);
 
     // All 5,040 permutations would leave too few samples for each, so seven share a count.
-    expectUniform(
-      count(states.map((state) => Math.floor(state / twist.size) % 720)),
-      720,
-    );
-    expectUniform(count(states.map((state) => state % twist.size)), 729);
+    expectUniform(count(states.map((state) => looksOf(state)[0] % 720)), 720);
+    expectUniform(count(states.map((state) => looksOf(state)[1])), 729);
     // The sticker at each place, but for the corner that never moves.
     const moving = SOLVED.filter((place) => apply("U R F")[place] !== place);
     for (const place of SOLVED) {

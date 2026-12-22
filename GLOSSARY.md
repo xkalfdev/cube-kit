@@ -1,6 +1,6 @@
 # cube-kit
 
-Scrambles for twisty puzzles: random ones, and for the 3x3x3 also ones that set up a chosen step or case for practice.
+Scrambles for twisty puzzles: random ones, and for the 3x3x3 also ones that set up a chosen step or case for practice. Also images of what a scramble leads to.
 
 ## Language
 
@@ -62,6 +62,10 @@ _Avoid_: Subset, subgroup
 A corner or an edge, named by the faces it belongs to, such as `URF`. Centres are not pieces.
 _Avoid_: Cubie, sticker
 
+**Sticker**:
+One coloured side of a piece or centre.
+_Avoid_: Facelet, tile
+
 **Orientation**:
 How a piece is twisted or flipped in its place, regardless of which place that is.
 _Avoid_: Rotation
@@ -81,3 +85,25 @@ _Avoid_: Probability
 **Last slot**:
 The front right place for a corner and edge pair, when it is the only one that isn't solved yet.
 _Avoid_: FR slot
+
+### Images
+
+**Image**:
+A drawing of a puzzle as it is, and is held, after a scramble.
+_Avoid_: Picture, preview, diagram
+
+**Diagram**:
+The colours of a case's stickers as text, with grey for those that don't matter.
+_Avoid_: Image
+
+**View**:
+How an image shows the puzzle: as a net or in 3D.
+_Avoid_: Mode, style
+
+**Net**:
+A view with all faces laid out flat, so that every sticker is visible.
+_Avoid_: Flat view, 2D
+
+**3D view**:
+A view of the puzzle from one fixed angle, with only the stickers that face the viewer.
+_Avoid_: Perspective, isometric view

@@ -1,8 +1,6 @@
 /** The 2x2x2. Its DBL corner never moves, so U, R and F reach every state. */
-import { compose, groupSampler, type Perm } from "./groups";
-import { redraw, scrambler } from "./options";
-import type { Rng } from "./random";
-import { wordSearch, type Move } from "./words";
+import { fixedLengthScrambler } from "./fixed-length";
+import type { Perm } from "./groups";
 
 /** The corners that move. The letters go clockwise around each. */
 const CORNERS = ["URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DRB"];
@@ -19,11 +17,6 @@ const TURNS = {
   F: ["FUR", "FRD", "FDL", "FLU"],
 };
 
-/** Every state can be solved in 11 moves, and also has a scramble of exactly 11. */
-const LENGTH = 11;
-/** WCA Regulation 4b3: a state must need at least this many moves. */
-const MINIMUM = 4;
-
 function quarterTurn(cycle: readonly string[]): Perm {
   const from = new Map(
     cycle.flatMap((sticker, i) => {
@@ -36,36 +29,20 @@ function quarterTurn(cycle: readonly string[]): Perm {
   );
 }
 
-function build(): (rng: Rng) => string[] {
-  const moves = Object.entries(TURNS).flatMap(
-    ([name, cycle], generator): Move[] => {
-      const quarter = quarterTurn(cycle);
-      const half = compose(quarter, quarter);
-      return [
-        { name, generator, perm: quarter },
-        { name: `${name}2`, generator, perm: half },
-        { name: `${name}'`, generator, perm: compose(half, quarter) },
-      ];
-    },
-  );
-  const sample = groupSampler(moves.map(({ perm }) => perm));
+/** `222`: a random state of the 2x2x2 that needs at least 4 moves, always as 11 moves of U, R and F. */
+export const scramble222 = fixedLengthScrambler({
+  turns: () => ({
+    U: quarterTurn(TURNS.U),
+    R: quarterTurn(TURNS.R),
+    F: quarterTurn(TURNS.F),
+  }),
   // One sticker of each corner.
-  const { ofLength, isCloserThan } = wordSearch(moves, [
+  views: [
     [0, 3, 6, 9],
     [12, 15, 18],
-  ]);
-  return (rng) => {
-    const state = redraw((r) => {
-      const drawn = sample(r);
-      return isCloserThan(drawn, MINIMUM) ? undefined : drawn;
-    }, rng);
-    return ofLength(state, LENGTH, rng)!;
-  };
-}
-
-let draw: ReturnType<typeof build> | undefined;
-
-/** `222`: a random state of the 2x2x2 that needs at least 4 moves, always as 11 moves of U, R and F. */
-export const scramble222 = scrambler((rng) =>
-  (draw ??= build())(rng).join(" "),
-);
+  ],
+  // Every state can be solved in 11 moves, and also has a scramble of exactly 11.
+  length: 11,
+  // WCA Regulation 4b3.
+  minimum: 4,
+});

@@ -5,7 +5,7 @@ import { CLL, COLL } from "./corner-cases";
 import { LAST_SIX_EDGES, multiplyCubes, U_LAYER, type Cube } from "./cube";
 import { EOLS, F2L } from "./f2l";
 import { neutralScrambler, type NeutralOptions } from "./neutrality";
-import { withOffset } from "./offsets";
+import { withOffset } from "./held";
 import { OLL } from "./oll";
 import { checkKeys } from "../options";
 import { PLL } from "./pll";

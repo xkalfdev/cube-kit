@@ -1,6 +1,6 @@
 /** Practice states on random colours. */
 import { drawCube, type Draw } from "./draw";
-import { rotationAfter } from "./offsets";
+import { held, type HeldCube } from "./held";
 import { checkKeys, type ScrambleOptions } from "../options";
 import { cryptoRng, randomInt } from "../random";
 import { generate } from "./solver";
@@ -52,7 +52,7 @@ export interface NeutralOptions extends ScrambleOptions {
  * that are one U turn from solved, and they are scrambled the long way round.
  */
 export const neutralScrambler =
-  (draw: Draw, { aufOnly = false } = {}) =>
+  (draw: Draw<HeldCube>, { aufOnly = false } = {}) =>
   (options: NeutralOptions = {}): string => {
     checkKeys(options, ["rng", "neutrality"]);
     const { rng = cryptoRng, neutrality = "none" } = options;
@@ -65,5 +65,5 @@ export const neutralScrambler =
     const moves = generate(cube, aufOnly ? { avoidFirst: "UD" } : {});
     const rotations = ROTATIONS[neutrality];
     const rename = recolour(rotations[randomInt(rng, rotations.length)]!);
-    return [...moves.map(rename), ...rotationAfter(cube, rename)].join(" ");
+    return held(cube, moves, rename).join(" ");
   };

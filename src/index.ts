@@ -5,6 +5,7 @@ export * from "./444";
 export * from "./big-cubes";
 export * from "./blindfolded";
 export * from "./clock";
+export * from "./images";
 export * from "./minx";
 export * from "./pyram";
 export type { ScrambleOptions } from "./options";

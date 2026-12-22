@@ -30,7 +30,7 @@ const UPPER = {
 };
 
 /** The outward normal of each face. The lower six are opposite the upper ones. */
-const NORMALS = {
+export const NORMALS = {
   ...UPPER,
   D: opposite(UPPER.U),
   B: opposite(UPPER.F),

@@ -1,7 +1,7 @@
 /** The practice states of the Roux and Mehta steps. Corners and edges are numbered as in `Orbit`. */
 import { free, randomCube } from "./constraints";
 import { LAST_SIX_EDGES, MIDDLE_EDGES, U_LAYER, type Cube } from "./cube";
-import { withOffset } from "./offsets";
+import { withOffset } from "./held";
 import { randomInt, type Rng } from "../random";
 
 /** All but DLF and DBL. */
