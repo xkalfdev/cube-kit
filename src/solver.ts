@@ -20,7 +20,7 @@ const MAX_LENGTH = 21;
 /** Longer second phases are common but slow to find; another first phase is a better bet. */
 const MAX_PHASE2_LENGTH = 10;
 
-const FACES = "URFDLB";
+export const FACES = "URFDLB";
 const SUFFIXES = ["", "2", "'"];
 
 export type Axis = "UD" | "RL" | "FB";

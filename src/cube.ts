@@ -1,5 +1,3 @@
-import { randomInt, type Rng } from "./random";
-
 /**
  * One kind of piece. `perm[i]` is the piece at position `i`, `ori[i]` its orientation.
  *
@@ -55,6 +53,12 @@ export const invertCube = (cube: Cube): Cube => ({
   edges: invert(cube.edges, ORIENTATIONS.edges),
 });
 
+const equal = (a: Orbit, b: Orbit): boolean =>
+  a.perm.every((piece, i) => piece === b.perm[i] && a.ori[i] === b.ori[i]);
+
+export const equalCubes = (a: Cube, b: Cube): boolean =>
+  equal(a.corners, b.corners) && equal(a.edges, b.edges);
+
 /** Parity of a permutation: 0 for even, 1 for odd. */
 export function parity(perm: readonly number[]): number {
   let odd = 0;
@@ -62,44 +66,4 @@ export function parity(perm: readonly number[]): number {
     for (let j = i + 1; j < perm.length; j++) if (perm[i]! > perm[j]!) odd ^= 1;
   }
   return odd;
-}
-
-/** A uniformly random permutation of 0..n-1 (Fisher-Yates). */
-function randomPermutation(rng: Rng, n: number): number[] {
-  const perm = range(n);
-  for (let i = n - 1; i > 0; i--) {
-    const j = randomInt(rng, i + 1);
-    [perm[i], perm[j]] = [perm[j]!, perm[i]!];
-  }
-  return perm;
-}
-
-/** Uniformly random orientations whose sum is 0: all but the last are free. */
-function randomOrientations(
-  rng: Rng,
-  n: number,
-  orientations: number,
-): number[] {
-  const ori = Array.from({ length: n - 1 }, () => randomInt(rng, orientations));
-  const sum = ori.reduce((total, value) => total + value, 0);
-  return [...ori, (orientations - (sum % orientations)) % orientations];
-}
-
-/** A uniformly random legal cube, which may be the solved one. */
-export function randomCube(rng: Rng): Cube {
-  const corners = randomPermutation(rng, 8);
-  const edges = randomPermutation(rng, 12);
-  // Swapping two fixed positions pairs each illegal permutation with one legal one, so this stays uniform.
-  if (parity(corners) !== parity(edges))
-    [edges[0], edges[1]] = [edges[1]!, edges[0]!];
-  return {
-    corners: {
-      perm: corners,
-      ori: randomOrientations(rng, 8, ORIENTATIONS.corners),
-    },
-    edges: {
-      perm: edges,
-      ori: randomOrientations(rng, 12, ORIENTATIONS.edges),
-    },
-  };
 }

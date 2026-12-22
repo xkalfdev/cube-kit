@@ -119,6 +119,23 @@ export const fingerprint = (cube: Cube): string =>
     .sort()
     .join(" ");
 
+/** Every corner and edge, in the order `pieces` numbers them. */
+export const PIECE_NAMES = {
+  corner: ["URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB"],
+  edge: [
+    ...["UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB"],
+    ...["FR", "FL", "BL", "BR"],
+  ],
+} as const;
+
+/** The solved position of a piece named by its faces, which is the sum of their directions. */
+const homeOf = (name: string): string =>
+  String(
+    [0, 1, 2].map((axis) =>
+      [...name].reduce((sum, face) => sum + FACES[face]![axis]!, 0),
+    ),
+  );
+
 export interface PlacedPiece {
   /** Index of the piece that is here; positions and pieces share one numbering. */
   piece: number;
@@ -126,14 +143,13 @@ export interface PlacedPiece {
   orientation: number;
 }
 
-/** The piece in every corner or edge position. The cube must be held with its centres solved. */
+/** The piece in every corner or edge position, in `PIECE_NAMES` order. The cube must be held with its centres solved. */
 export function pieces(cube: Cube, kind: "corner" | "edge"): PlacedPiece[] {
   const size = kind === "corner" ? 3 : 2;
-  const homes = [...new Set(SOLVED.map((s) => s.piece))].filter(
-    (home) => SOLVED.filter((s) => s.piece === home).length === size,
-  );
+  const homes = PIECE_NAMES[kind].map(homeOf);
+  const byPosition = Map.groupBy(cube, (s) => String(s.position));
   return homes.map((home) => {
-    const here = cube.filter((s) => String(s.position) === home);
+    const here = byPosition.get(home) ?? [];
     // The reference sticker is the U/D one, or F/B for an edge without one.
     const wanted = here.some((s) => "UD".includes(s.colour)) ? "UD" : "FB";
     const reference = here.find((s) => wanted.includes(s.colour));

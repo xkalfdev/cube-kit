@@ -12,7 +12,17 @@ To generate a scramble:
 import { scramble } from "./src/index";
 
 scramble("333"); // random-state scramble, at most 21 face turns
+scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
+scramble("333custom", {
+  pieces: { permute: ["UF", "UB", "UR"], orient: ["URF", "UFL"] },
+});
 ```
+
+| Type                                                    | Options besides `rng`                                       |
+| ------------------------------------------------------- | ----------------------------------------------------------- |
+| `333`, `333fm`, `edges`, `corners`                      | none                                                        |
+| `333custom`                                             | `pieces` (required): which pieces to `permute` and `orient` |
+| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross` | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"` |
 
 The first call also builds the solver's tables, which takes a few hundred milliseconds.
 
