@@ -2,6 +2,12 @@ import { pickCase, U_TURNS, type CaseState } from "./cases";
 import { randomCube, type Constraints, type RandomPieces } from "./constraints";
 import { CLL_STATES, cllCases, COLL_STATES, collCases } from "./corner-cases";
 import {
+  MAX_CROSS_LENGTH,
+  MAX_XCROSS_LENGTH,
+  randomEasyCross,
+  randomEasyXcross,
+} from "./cross";
+import {
   equalCubes,
   invertCube,
   multiplyCubes,
@@ -426,6 +432,39 @@ export const scrambleVls = caseScrambler(VLS_STATES, {
   edges: { permute: U_LAYER },
 });
 
+export interface LengthOptions extends NeutralOptions {
+  /** The most face turns the easy part may need. */
+  length: number;
+}
+
+/** The scrambler of a step that can be solved in at most `length` moves, up to `max`. */
+const easyScrambler =
+  (max: number, draw: (rng: Rng, length: number) => Cube) =>
+  (options: LengthOptions): string => {
+    // Callers without type checking, or that choose the type at run time, can leave these out.
+    const { length, ...rest }: Partial<LengthOptions> = options ?? {};
+    checkKeys(rest, ["rng", "neutrality", "length"]);
+    if (
+      length === undefined ||
+      !Number.isInteger(length) ||
+      length < 0 ||
+      length > max
+    )
+      throw new Error(
+        `length must be a whole number from 0 to ${max}, got ${length}`,
+      );
+    return neutralScrambler((rng) => draw(rng, length))(rest);
+  };
+
+/** `easyc`: random, given that the cross can be solved in at most `length` moves (0 to 8). */
+export const scrambleEasyc = easyScrambler(MAX_CROSS_LENGTH, randomEasyCross);
+
+/** `easyxc`: random, given that the cross and any one F2L pair can be solved in at most `length` moves (0 to 10). */
+export const scrambleEasyxc = easyScrambler(
+  MAX_XCROSS_LENGTH,
+  randomEasyXcross,
+);
+
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
   "333": { scramble: scramble333 },
@@ -458,6 +497,8 @@ export const scramblers = {
   eols: { scramble: scrambleEols, cases: eolsCases },
   wvls: { scramble: scrambleWvls, cases: wvlsCases },
   vls: { scramble: scrambleVls, cases: vlsCases },
+  easyc: { scramble: scrambleEasyc },
+  easyxc: { scramble: scrambleEasyxc },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

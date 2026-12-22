@@ -14,6 +14,7 @@ import { scramble } from "./src/index";
 scramble("333"); // random-state scramble, at most 21 face turns
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
 scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
+scramble("easyxc", { length: 5 }); // cross and one F2L pair solvable in at most 5 moves
 scramble("333custom", {
   pieces: { permute: ["UF", "UB", "UR"], orient: ["URF", "UFL"] },
 });
@@ -27,6 +28,7 @@ scramble("333custom", {
 | `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                               |
 | `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights |
 | `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                   |
+| `easyc`, `easyxc`                                                       | `length` (required) and `neutrality`                                 |
 
 The Roux types `sbrx`, `cmll` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
 
@@ -47,7 +49,9 @@ The last-slot types have cases too:
 - `wvlsCases`: hold the pair at UF and UFL, ready for `R U' R'`. The letters are the faces where the corners ULB, UBR and URF show the last-layer colour, so `"UUU"` has all three oriented.
 - `vlsCases`: the same names, followed by the sides of the flipped edges, if any. `"LUR-LB"` is `"LUR"` with UL and UB flipped.
 
-The first call also builds the solver's tables, which takes a few hundred milliseconds.
+`length` is the most face turns that the cross (`easyc`, 0 to 8) or the cross and any one F2L pair (`easyxc`, 0 to 10) may need. With `neutrality`, that holds for the colour picked at random, not for all of them.
+
+The first call also builds the solver's tables, which takes a few hundred milliseconds. The first `easyc` or `easyxc` scramble also builds a table of crosses, which takes about 60 ms and 1 MB.
 
 To run the tests:
 

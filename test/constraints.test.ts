@@ -434,7 +434,7 @@ describe("options", () => {
         return true;
       } catch (error) {
         const reason = String(error);
-        expect(reason).toMatch(/neutrality|pieces/);
+        expect(reason).toMatch(/neutrality|pieces|length/);
         return false;
       }
     });
@@ -503,6 +503,8 @@ test("each type has a named function and an entry in the record", () => {
     eols: cubeKit.scrambleEols,
     wvls: cubeKit.scrambleWvls,
     vls: cubeKit.scrambleVls,
+    easyc: cubeKit.scrambleEasyc,
+    easyxc: cubeKit.scrambleEasyxc,
   } satisfies Record<ScrambleType, unknown>;
   expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
   for (const type of Object.keys(scramblers) as ScrambleType[])
