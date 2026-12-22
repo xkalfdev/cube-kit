@@ -105,6 +105,7 @@ These types take only `rng`.
 | `clock` | Clock: any state that needs at least 2 moves, all equally likely  | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
 | `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
 | `skewb` | Skewb: any state at least 7 moves from solved, all equally likely | WCA: exactly 11 moves of R, U, L and B. [Details](#skewb)                                     |
+| `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely  | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
 
 #### Clock
 
@@ -129,6 +130,13 @@ Hold the puzzle so that you see three faces: one on top (white in official scram
 - Each move turns half of the puzzle around one corner by 120 degrees, clockwise as seen from outside that corner. `R'` and so on go the other way.
 - `U` turns the corner at the back of the top face, `R` the bottom corner on the far right, `L` the bottom corner on the far left, and `B` the bottom corner at the back, which you can't see. The corner nearest to you never moves.
 - Other Skewb notations use the same letters for other corners.
+
+#### Pyraminx
+
+Hold the puzzle with one face flat at the bottom and one in front.
+
+- `U`, `L`, `R` and `B` turn the two layers at the upper, left, right and back corner by 120 degrees, clockwise as seen from outside that corner. `U'` and so on go the other way. There are always exactly 11 of these moves.
+- `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip, so there are none to four. The minimum of 6 moves includes them.
 
 ## Options
 
@@ -252,7 +260,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222` and `skewb`.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

@@ -56,6 +56,7 @@ test("each type has a named function and an entry in the record", () => {
     clock: cubeKit.scrambleClock,
     minx: cubeKit.scrambleMinx,
     skewb: cubeKit.scrambleSkewb,
+    pyram: cubeKit.scramblePyram,
   } satisfies Record<ScrambleType, unknown>;
   expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
   for (const type of Object.keys(scramblers) as ScrambleType[])
@@ -96,6 +97,7 @@ test("neutrality is accepted by all types but those without a solved step to rec
       ...(["clock"] as const),
       ...(["minx"] as const),
       ...(["skewb"] as const),
+      ...(["pyram"] as const),
     ].sort(),
   );
 });
