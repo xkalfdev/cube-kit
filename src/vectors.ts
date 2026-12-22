@@ -53,3 +53,28 @@ export function turnOf(
   });
   return perm;
 }
+
+/**
+ * The directions of a dodecahedron's faces, named as on a Megaminx: `F`, `R`, `BR`, `BL` and `L` go around `U`, and the
+ * lower six are opposite the upper ones.
+ */
+export function dodecahedron() {
+  /** The face this many fifths of a turn to the right of F, around U. */
+  const around = (fifths: number): Vector => {
+    const angle = (fifths * 2 * Math.PI) / 5;
+    return scale(
+      [2 * Math.sin(angle), 1, 2 * Math.cos(angle)],
+      1 / Math.sqrt(5),
+    );
+  };
+  const U: Vector = [0, 1, 0];
+  const [F, R, BR, BL, L] = [0, 1, 2, 3, 4].map(around) as [
+    ...[Vector, Vector, Vector, Vector, Vector],
+  ];
+  const opposite = (v: Vector) => scale(v, -1);
+  return {
+    ...{ U, F, R, BR, BL, L },
+    ...{ D: opposite(U), B: opposite(F), DBL: opposite(R) },
+    ...{ DL: opposite(BR), DR: opposite(BL), DBR: opposite(L) },
+  };
+}

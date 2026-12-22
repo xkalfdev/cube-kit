@@ -15,4 +15,5 @@ export * from "./skewb";
 export * from "./small-cuboids";
 export * from "./sliding";
 export * from "./corner-turning";
+export * from "./master-pyraminx";
 export * from "./sq1";

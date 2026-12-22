@@ -13,6 +13,18 @@ export function invert(perm: Perm): Perm {
   return inverse;
 }
 
+/** Every element of the group the generators generate, solved first. Only for small groups. */
+export function closure(generators: readonly Perm[]): Perm[] {
+  const identity: Perm = generators[0]!.map((_, i) => i);
+  const found = new Map([[String(identity), identity]]);
+  for (const perm of found.values())
+    for (const generator of generators) {
+      const next = compose(perm, generator);
+      found.set(String(next), next);
+    }
+  return [...found.values()];
+}
+
 /**
  * One link of a stabiliser chain: the subgroup that fixes every point before `point`. `cosets` has, for each
  * place the subgroup can take `point` from, one element that does so.

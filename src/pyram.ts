@@ -1,7 +1,7 @@
 /** The Pyraminx. Everything exported here is public. */
 import { fixedLengthScrambler } from "./fixed-length";
 import type { Perm } from "./groups";
-import { randomInt } from "./random";
+import { randomTips } from "./random-moves";
 
 /** Where a clockwise turn of each corner takes the other three: each to the place of the next. */
 const TURNS = { U: "LBR", L: "URB", R: "BLU", B: "RUL" };
@@ -55,10 +55,5 @@ export const scramblePyram = fixedLengthScrambler({
   length: 11,
   // WCA Regulation 4b3, tips included.
   minimum: 6,
-  // A tip turns along with its corner, so only a move of its own can set it apart, and only one can undo that.
-  ending: (rng) =>
-    CORNERS.flatMap((corner) => {
-      const tip = corner.toLowerCase();
-      return [[], [tip], [`${tip}'`]][randomInt(rng, 3)]!;
-    }),
+  ending: randomTips,
 });

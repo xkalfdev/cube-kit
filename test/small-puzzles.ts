@@ -108,8 +108,8 @@ export function testSmallPuzzle({
       ).toEqual([...lengths].sort());
       for (const moves of new Set(scrambles.slice(0, 2000)))
         moves.split(" ").reduce((last, move) => {
-          expect(move.replace(/[2']+$/, "")).not.toBe(
-            last.replace(/[2']+$/, ""),
+          expect(move.replace(/[2-6']+$/, "")).not.toBe(
+            last.replace(/[2-6']+$/, ""),
           );
           return move;
         });

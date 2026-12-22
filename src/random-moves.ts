@@ -61,3 +61,10 @@ export function randomMoves(
     return move.name;
   });
 }
+
+/**
+ * Turns some of the tips of a Pyraminx at random. A tip turns along with its corner, so only a move of its own can set
+ * it apart, and only one can undo that.
+ */
+export const randomTips = (rng: Rng): string[] =>
+  [..."ulrb"].flatMap((tip) => [[], [tip], [`${tip}'`]][randomInt(rng, 3)]!);

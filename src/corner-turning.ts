@@ -131,21 +131,25 @@ export const scrambleRedi = phasedScrambler({
         turnOf(REDI_STICKERS, unit(corner), 1 / 3, 2),
       ]),
     ),
-  phases: [
+  phases: () => [
     // The bottom layer, with moves around all corners.
     {
-      moves: "FLBRflbr",
-      parts: [
-        rediStickers((s) => isEdge(s) && isLow(s)),
-        rediStickers((s) => !isEdge(s) && isLow(s)),
+      moves: Object.keys(CORNERS),
+      tables: [
+        [
+          rediStickers((s) => isEdge(s) && isLow(s)),
+          rediStickers((s) => !isEdge(s) && isLow(s)),
+        ],
       ],
     },
     // The upper corners turn everything else, and nothing in the bottom layer.
     {
-      moves: "FLBR",
-      parts: [
-        rediStickers((s) => isEdge(s) && !isLow(s)),
-        rediStickers((s) => !isEdge(s) && !isLow(s)),
+      moves: ["F", "L", "B", "R"],
+      tables: [
+        [
+          rediStickers((s) => isEdge(s) && !isLow(s)),
+          rediStickers((s) => !isEdge(s) && !isLow(s)),
+        ],
       ],
     },
   ],
