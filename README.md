@@ -87,10 +87,17 @@ Every type accepts `rng`. The other options are [explained below](#options).
 | `3gen_L`    | Random state that R, U and L moves can solve                                                                          |                                      |
 | `RrU`       | Random state that R, Rw and U moves can solve                                                                         |                                      |
 | `333drud`   | Random state that U, D, R2, L2, F2 and B2 can solve                                                                   |                                      |
+| `minx`      | Megaminx: 7 rows of random `R++`, `R--`, `D++` and `D--` moves, each closed by `U` or `U'`                            |                                      |
 
 **Large move groups:** for `3gen_F`, `3gen_L`, `RrU` and `333drud`, the _state_ can be solved with the moves of the group, but the _scramble_ may turn any face.
 
 **Rotations at the end:** in `sbrx`, `cmll` and `lse` the M slice is offset at random, and in `mt3qb` and `mteole` the middle layer is. Those scrambles, and those of `RrU`, can end with a rotation of the whole cube, such as `x'`. Do it too.
+
+**Megaminx:** the notation of `minx` is that of the WCA. Hold the puzzle with one face on top (`U`) and one in front.
+
+- `R++` turns everything but the left face's layer by 144 degrees, clockwise as seen from the right. `D++` turns everything but the top layer by 144 degrees, clockwise as seen from below. `R--` and `D--` go the other way. The three pieces where the top meets the left face stay in place in all four.
+- `U` and `U'` turn the top layer by 72 degrees, clockwise and counter-clockwise. As in official scrambles, a row ends with `U` after `D++` and with `U'` after `D--`.
+- The scramble is one line. To show its 7 rows, break it after each `U` or `U'`.
 
 ## Options
 
