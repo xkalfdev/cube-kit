@@ -6,10 +6,20 @@ To install dependencies:
 bun install
 ```
 
-To run:
+To generate a scramble:
+
+```ts
+import { scramble } from "./src/index";
+
+scramble("333"); // random-state scramble, at most 21 face turns
+```
+
+The first call also builds the solver's tables, which takes a few hundred milliseconds.
+
+To run the tests:
 
 ```bash
-bun run src/index.ts
+bun test
 ```
 
 To type check:

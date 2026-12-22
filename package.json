@@ -1,5 +1,6 @@
 {
   "name": "cube-kit",
+  "license": "MIT",
   "module": "src/index.ts",
   "type": "module",
   "scripts": {
