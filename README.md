@@ -7,10 +7,12 @@ It has no dependencies and runs in Node 20 or later, Bun and modern browsers. Th
 ## Install
 
 ```bash
+bun add @xkalfdev/cube-kit
+# or
 npm install @xkalfdev/cube-kit
 ```
 
-or `bun add @xkalfdev/cube-kit`. The package is ESM only and includes its type declarations.
+The package is ESM only and includes its type declarations.
 
 ## Quick start
 
