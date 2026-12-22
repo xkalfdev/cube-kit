@@ -106,6 +106,7 @@ These types take only `rng`.
 | `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
 | `skewb` | Skewb: any state at least 7 moves from solved, all equally likely | WCA: exactly 11 moves of R, U, L and B. [Details](#skewb)                                     |
 | `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely  | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
+| `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves   | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
 
 #### Clock
 
@@ -137,6 +138,14 @@ Hold the puzzle with one face flat at the bottom and one in front.
 
 - `U`, `L`, `R` and `B` turn the two layers at the upper, left, right and back corner by 120 degrees, clockwise as seen from outside that corner. `U'` and so on go the other way. There are always exactly 11 of these moves.
 - `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip, so there are none to four. The minimum of 6 moves includes them.
+
+#### Square-1
+
+Hold the puzzle so that the front of the middle layer has its narrow part on the left. On a solved puzzle, the cut then runs between the pieces UFL and UF.
+
+- `(X,Y)` turns the top layer by X times 30 degrees and the bottom layer by Y times 30 degrees, each clockwise as seen when facing it. X and Y are from -5 to 6; a negative number turns the other way.
+- `/` turns the right half of the puzzle by 180 degrees. It is always possible when the scramble gets to it, and also at the end.
+- All states that the table describes are equally likely. `(X,Y)` counts as one move and `/` as another. Most scrambles have 21 to 25 moves; they are short, but not always as short as possible.
 
 ## Options
 
@@ -260,7 +269,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 
