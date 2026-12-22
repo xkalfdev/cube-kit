@@ -439,7 +439,11 @@ describe("options", () => {
       }
     });
     expect(neutral.sort()).toEqual(
-      ["2gll", "ell", "eocross", "eoline", "f2l", "ll", "zzll"].sort(),
+      [
+        ...["2gll", "ell", "eocross", "eoline", "f2l", "ll", "zzll"],
+        ...["sbrx", "lse", "mt3qb", "mteole"],
+        ...["mttdr", "mt6cp", "mtl5ep", "mtcdrll"],
+      ].sort(),
     );
   });
 
@@ -479,6 +483,14 @@ test("each type has a named function and an entry in the record", () => {
     "2gll": cubeKit.scramble2gll,
     eoline: cubeKit.scrambleEoline,
     eocross: cubeKit.scrambleEocross,
+    sbrx: cubeKit.scrambleSbrx,
+    lse: cubeKit.scrambleLse,
+    mt3qb: cubeKit.scrambleMt3qb,
+    mteole: cubeKit.scrambleMteole,
+    mttdr: cubeKit.scrambleMttdr,
+    mt6cp: cubeKit.scrambleMt6cp,
+    mtl5ep: cubeKit.scrambleMtl5ep,
+    mtcdrll: cubeKit.scrambleMtcdrll,
   } satisfies Record<ScrambleType, unknown>;
   expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
   for (const type of Object.keys(scramblers) as ScrambleType[])

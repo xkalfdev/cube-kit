@@ -6,7 +6,18 @@ import {
   SOLVED,
   type Cube,
 } from "./cube";
+import { rotationLike, type Draw } from "./offsets";
 import { cryptoRng, randomInt, type Rng } from "./random";
+import {
+  drawLse,
+  drawMt3qb,
+  drawMt6cp,
+  drawMtcdrll,
+  drawMteole,
+  drawMtl5ep,
+  drawMttdr,
+  drawSbrx,
+} from "./roux-mehta";
 import { FACES, generate } from "./solver";
 import { getTables } from "./tables";
 
@@ -26,14 +37,14 @@ const isTrivial = (cube: Cube): boolean =>
 /** More than any working random source needs: the most restrictive types are trivial half of the time. */
 const MAX_DRAWS = 1000;
 
-/** A cube from `draw`, drawing again while it is trivial. */
-function drawCube(draw: (rng: Rng) => Cube, rng: Rng): Cube {
+/** A cube from `draw`, drawing again while it is missing or trivial. */
+function drawCube<T extends Cube>(draw: Draw<T>, rng: Rng): T {
   for (let i = 0; i < MAX_DRAWS; i++) {
     const cube = draw(rng);
-    if (!isTrivial(cube)) return cube;
+    if (cube && !isTrivial(cube)) return cube;
   }
   throw new Error(
-    `Drew ${MAX_DRAWS} solved cubes in a row; is rng returning random numbers?`,
+    `Drew ${MAX_DRAWS} unusable cubes in a row; is rng returning random numbers?`,
   );
 }
 
@@ -100,7 +111,7 @@ const fixedScrambler =
 
 /** The scrambler of a practice step, which can be put on random colours. */
 const neutralScrambler =
-  (draw: (rng: Rng) => Cube) =>
+  (draw: Draw) =>
   (options: NeutralOptions = {}): string => {
     checkKeys(options, ["rng", "neutrality"]);
     const { rng = cryptoRng, neutrality = "none" } = options;
@@ -108,11 +119,14 @@ const neutralScrambler =
       throw new Error(
         `Unknown neutrality "${neutrality}". Use one of: ${Object.keys(ROTATIONS).join(", ")}`,
       );
-    const moves = generate(drawCube(draw, rng));
+    const cube = drawCube(draw, rng);
     const rotations = ROTATIONS[neutrality];
-    return recolour(moves, rotations[randomInt(rng, rotations.length)]!).join(
-      " ",
-    );
+    const rotation = rotations[randomInt(rng, rotations.length)]!;
+    const held = cube.rotateLike ? [cube.rotateLike] : [];
+    return [
+      ...recolour(generate(cube), rotation),
+      ...recolour(held, rotation).map(rotationLike),
+    ].join(" ");
   };
 
 // Corners and edges are numbered as in `Orbit`: the U layer comes first.
@@ -286,6 +300,30 @@ export const scrambleEocross = neutralScrambler((rng) =>
   }),
 );
 
+/** `sbrx`: left 1x2x3 block solved, everything else random, plus M offset. */
+export const scrambleSbrx = neutralScrambler(drawSbrx);
+
+/** `lse`: Roux blocks solved, U corners solved up to AUF, last six edges random, plus M offset. */
+export const scrambleLse = neutralScrambler(drawLse);
+
+/** `mt3qb`: DF, DL, DB, DLF and DBL solved, everything else random, plus belt offset. */
+export const scrambleMt3qb = neutralScrambler(drawMt3qb);
+
+/** `mteole`: as `mt3qb`, with three of the four middle-layer edges solved too. */
+export const scrambleMteole = neutralScrambler(drawMteole);
+
+/** `mttdr`: as `mt3qb`, with the middle layer solved and all edges oriented; no offset. */
+export const scrambleMttdr = neutralScrambler(drawMttdr);
+
+/** `mt6cp`: as `mttdr`, with all corners oriented. */
+export const scrambleMt6cp = neutralScrambler(drawMt6cp);
+
+/** `mtl5ep`: DR and the U edges permuted, everything else solved. */
+export const scrambleMtl5ep = neutralScrambler(drawMtl5ep);
+
+/** `mtcdrll`: U corners random, DR and the U edges permuted, everything else solved. */
+export const scrambleMtcdrll = neutralScrambler(drawMtcdrll);
+
 /** Every scramble type, keyed by name. */
 export const scramblers = {
   "333": { scramble: scramble333 },
@@ -300,6 +338,14 @@ export const scramblers = {
   "2gll": { scramble: scramble2gll },
   eoline: { scramble: scrambleEoline },
   eocross: { scramble: scrambleEocross },
+  sbrx: { scramble: scrambleSbrx },
+  lse: { scramble: scrambleLse },
+  mt3qb: { scramble: scrambleMt3qb },
+  mteole: { scramble: scrambleMteole },
+  mttdr: { scramble: scrambleMttdr },
+  mt6cp: { scramble: scrambleMt6cp },
+  mtl5ep: { scramble: scrambleMtl5ep },
+  mtcdrll: { scramble: scrambleMtcdrll },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

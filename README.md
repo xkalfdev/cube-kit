@@ -18,11 +18,14 @@ scramble("333custom", {
 });
 ```
 
-| Type                                                    | Options besides `rng`                                       |
-| ------------------------------------------------------- | ----------------------------------------------------------- |
-| `333`, `333fm`, `edges`, `corners`                      | none                                                        |
-| `333custom`                                             | `pieces` (required): which pieces to `permute` and `orient` |
-| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross` | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"` |
+| Type                                                                    | Options besides `rng`                                       |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `333`, `333fm`, `edges`, `corners`                                      | none                                                        |
+| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient` |
+| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"` |
+| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                      |
+
+The Roux types `sbrx` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
 
 The first call also builds the solver's tables, which takes a few hundred milliseconds.
 

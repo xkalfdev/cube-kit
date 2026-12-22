@@ -28,7 +28,7 @@ describe("simulator agrees with well-known cube facts", () => {
     expect(order(moves)).toBe(expected);
   });
 
-  test.each(["U", "R", "F", "D", "L", "B", "Rw", "M", "x", "y", "z"])(
+  test.each(["U", "R", "F", "D", "L", "B", "Rw", "M", "E", "x", "y", "z"])(
     "%s is a quarter turn",
     (move) => {
       expect(order(move)).toBe(4);
@@ -49,6 +49,7 @@ describe("simulator agrees with well-known cube facts", () => {
   test.each([
     ["Rw", "L x"],
     ["M", "R L' x'"],
+    ["E", "z M z'"],
     ["x U x'", "F"],
     ["y F y'", "R"],
     ["z U z'", "L"],

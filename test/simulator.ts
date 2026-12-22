@@ -52,6 +52,7 @@ const MOVES: Record<string, { face: string; layers: readonly number[] }> = {
   B: { face: "B", layers: [1] },
   Rw: { face: "R", layers: [0, 1] },
   M: { face: "L", layers: [0] },
+  E: { face: "D", layers: [0] },
   x: { face: "R", layers: [-1, 0, 1] },
   y: { face: "U", layers: [-1, 0, 1] },
   z: { face: "F", layers: [-1, 0, 1] },
