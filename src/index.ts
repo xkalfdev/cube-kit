@@ -3,6 +3,7 @@ export * from "./222";
 export * from "./333";
 export * from "./big-cubes";
 export * from "./clock";
+export * from "./minx";
 export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
 export * from "./scramblers";
