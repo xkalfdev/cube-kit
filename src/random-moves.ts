@@ -12,13 +12,19 @@ export type Axis = readonly Block[];
 
 /**
  * All blocks along an axis of `layers` layers, with all their turns: one for each cut between two layers, on
- * its smaller side. If the middle is a cut, its block is on the side of `near`.
+ * its smaller side. If the middle is a cut, its block is on the side of `near`. With `onlyHalf`, there are only half
+ * turns, for layers that aren't square.
  */
-export function axisOf(near: string, far: string, layers: number): Axis {
+export function axisOf(
+  near: string,
+  far: string,
+  layers: number,
+  onlyHalf = false,
+): Axis {
   const blocks = (face: string, widest: number) =>
     Array.from({ length: widest }, (_, i): Block => {
       const name = [face, `${face}w`][i] ?? `${i + 1}${face}w`;
-      return [name, `${name}2`, `${name}'`];
+      return onlyHalf ? [`${name}2`] : [name, `${name}2`, `${name}'`];
     });
   return [
     ...blocks(near, Math.floor(layers / 2)),
@@ -55,3 +61,10 @@ export function randomMoves(
     return move.name;
   });
 }
+
+/**
+ * Turns some of the tips of a Pyraminx at random. A tip turns along with its corner, so only a move of its own can set
+ * it apart, and only one can undo that.
+ */
+export const randomTips = (rng: Rng): string[] =>
+  [..."ulrb"].flatMap((tip) => [[], [tip], [`${tip}'`]][randomInt(rng, 3)]!);

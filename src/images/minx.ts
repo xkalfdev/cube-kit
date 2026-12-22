@@ -1,17 +1,13 @@
 /** The Megaminx. */
 import type { Puzzle } from "./puzzle";
 import {
-  add,
-  along,
-  dot,
   placeFace,
-  scale,
   solid,
   type NetFace,
   type Sticker,
   type Turn,
-  type Vector,
 } from "./solid";
+import { add, along, dodecahedron, dot, scale, type Vector } from "../vectors";
 import type { Point } from "./svg";
 
 /** From the middle of a face to its sides, and to the cuts along them. */
@@ -39,28 +35,6 @@ const COLOURS = {
 };
 type Face = keyof typeof COLOURS;
 
-/** The direction of each face. The lower six are opposite the upper ones. */
-function directions(): Record<Face, Vector> {
-  /** The face this many fifths of a turn to the right of F, around U. */
-  const around = (fifths: number): Vector => {
-    const angle = (fifths * 2 * Math.PI) / 5;
-    return scale(
-      [2 * Math.sin(angle), 1, 2 * Math.cos(angle)],
-      1 / Math.sqrt(5),
-    );
-  };
-  const U: Vector = [0, 1, 0];
-  const [F, R, BR, BL, L] = [0, 1, 2, 3, 4].map(around) as [
-    ...[Vector, Vector, Vector, Vector, Vector],
-  ];
-  const opposite = (v: Vector) => scale(v, -1);
-  return {
-    ...{ U, F, R, BR, BL, L },
-    ...{ D: opposite(U), B: opposite(F), DBL: opposite(R) },
-    ...{ DL: opposite(BR), DR: opposite(BL), DBR: opposite(L) },
-  };
-}
-
 /** The directions of the faces next to `normal`, in order around it. */
 function neighbours(normal: Vector, all: readonly Vector[]): Vector[] {
   const next = all.filter((other) => {
@@ -79,7 +53,7 @@ function neighbours(normal: Vector, all: readonly Vector[]): Vector[] {
 
 /** Each face has a sticker in the middle, one at each side and one at each corner. */
 function stickers(): Sticker<Face>[] {
-  const normals = directions();
+  const normals = dodecahedron();
   return (Object.keys(COLOURS) as Face[]).flatMap((colour) => {
     const normal = normals[colour];
     /** Along the face, straight to each side. */
@@ -135,7 +109,7 @@ const APART = 2 * APOTHEM * 1.05;
 const FLOWERS_APART = 6.5 * APOTHEM;
 
 function faces(): NetFace[] {
-  const normals = directions();
+  const normals = dodecahedron();
   return (["U", "D"] as const).flatMap((middle, flower) => {
     const x = flower * FLOWERS_APART;
     return [
@@ -156,7 +130,7 @@ function faces(): NetFace[] {
 }
 
 function read(move: string): Turn | undefined {
-  const normals = directions();
+  const normals = dodecahedron();
   if (move === "U" || move === "U'")
     return {
       axis: normals.U,

@@ -72,20 +72,23 @@ function puzzles() {
     minx: minx(),
     sq1: sq1(),
     clock: clock(),
-  } satisfies Record<ScrambleType, unknown>;
+  } satisfies Partial<Record<ScrambleType, unknown>>;
 }
 
+/** The types that can be drawn: those of the WCA puzzles, and all for the 3x3x3. */
+export type DrawnType = keyof ReturnType<typeof puzzles>;
+
 /** The names of the colours of a type's puzzle: its faces, or the parts of a Clock. */
-export type ColourName<T extends ScrambleType> = keyof ReturnType<
+export type ColourName<T extends DrawnType> = keyof ReturnType<
   typeof puzzles
 >[T]["colours"];
 
 /** The names of the views that a type's puzzle has. */
-export type ViewName<T extends ScrambleType> = string &
+export type ViewName<T extends DrawnType> = string &
   keyof ReturnType<typeof puzzles>[T]["views"];
 
 /** Options of `drawScramble()`. */
-export interface DrawOptions<T extends ScrambleType = ScrambleType> {
+export interface DrawOptions<T extends DrawnType = DrawnType> {
   /**
    * `"net"`, the default, shows all faces next to each other, or both sides of a Clock. `"3d"` shows the puzzle from
    * the front right and above. The Square-1 and the Clock don't have it.
@@ -122,7 +125,7 @@ function withDefaults<Colour extends string>(
  *
  * @throws if a move is unknown or not possible, `type` is unknown or an option is invalid.
  */
-export function drawScramble<T extends ScrambleType>(
+export function drawScramble<T extends DrawnType>(
   type: T,
   scramble: string,
   options: DrawOptions<T> = {},
@@ -130,7 +133,7 @@ export function drawScramble<T extends ScrambleType>(
   const all: Record<string, Puzzle<string>> = puzzles();
   if (!Object.hasOwn(all, type))
     throw new Error(
-      `Unknown scramble type "${type}". Known types: ${Object.keys(all).join(", ")}`,
+      `No image for scramble type "${type}". Supported here: ${Object.keys(all).join(", ")}`,
     );
   if (typeof scramble !== "string")
     throw new Error("The scramble must be a string");

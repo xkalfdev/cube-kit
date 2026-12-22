@@ -8,7 +8,8 @@ import {
   type CubeFace,
 } from "./cube";
 import type { Puzzle } from "./puzzle";
-import { add, solid, unit, type Sticker, type Turn } from "./solid";
+import { solid, type Sticker, type Turn } from "./solid";
+import { add, unit } from "../vectors";
 
 const SIZE = 3;
 

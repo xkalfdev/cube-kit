@@ -7,6 +7,13 @@ import * as bigCubes from "./big-cubes";
 import * as blindfolded from "./blindfolded";
 import { scrambleClock } from "./clock";
 import { scrambleMinx } from "./minx";
+import * as smallCuboids from "./small-cuboids";
+import * as sliding from "./sliding";
+import * as cornerTurning from "./corner-turning";
+import { scrambleMpyram } from "./master-pyraminx";
+import { scrambleKilominx } from "./kilominx";
+import * as octahedra from "./octahedra";
+import { scrambleGear } from "./gear";
 import { scrambleSkewb } from "./skewb";
 import { scramblePyram } from "./pyram";
 import { scrambleSq1 } from "./sq1";
@@ -59,6 +66,27 @@ export const scramblers = {
   "555": { scramble: bigCubes.scramble555 },
   "666": { scramble: bigCubes.scramble666 },
   "777": { scramble: bigCubes.scramble777 },
+  "888": { scramble: bigCubes.scramble888 },
+  "999": { scramble: bigCubes.scramble999 },
+  "101010": { scramble: bigCubes.scramble101010 },
+  "111111": { scramble: bigCubes.scramble111111 },
+  "233": { scramble: bigCubes.scramble233 },
+  "334": { scramble: bigCubes.scramble334 },
+  "335": { scramble: bigCubes.scramble335 },
+  "336": { scramble: bigCubes.scramble336 },
+  "337": { scramble: bigCubes.scramble337 },
+  "133": { scramble: smallCuboids.scramble133 },
+  "223": { scramble: smallCuboids.scramble223 },
+  "8puzzle": { scramble: sliding.scramble8puzzle },
+  "15puzzle": { scramble: sliding.scramble15puzzle },
+  ivy: { scramble: cornerTurning.scrambleIvy },
+  dino: { scramble: cornerTurning.scrambleDino },
+  redi: { scramble: cornerTurning.scrambleRedi },
+  mpyram: { scramble: scrambleMpyram },
+  kilominx: { scramble: scrambleKilominx },
+  fto: { scramble: octahedra.scrambleFto },
+  diamond: { scramble: octahedra.scrambleDiamond },
+  gear: { scramble: scrambleGear },
   "222": { scramble: scramble222 },
   clock: { scramble: scrambleClock },
   minx: { scramble: scrambleMinx },

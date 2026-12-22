@@ -17,6 +17,8 @@ const SUFFIXES: Readonly<Record<number, readonly string[]>> = {
   1: [""],
   2: ["", "'"],
   3: ["", "2", "'"],
+  4: ["", "2", "2'", "'"],
+  11: ["", "2", "3", "4", "5", "6", "5'", "4'", "3'", "2'", "'"],
 };
 
 /** All moves that repeat one of `turns`, given by name: `R`, `R2` and `R'` for a quarter turn `R`. */
@@ -35,8 +37,23 @@ export const powersOf = (turns: Readonly<Record<string, Perm>>): Move[] =>
     }));
   });
 
+/**
+ * For each move, whether each other one is redundant after it: because it repeats it, or as they commute and the other
+ * order will do.
+ */
+export const redundancies = (moves: readonly Move[]): boolean[][] =>
+  moves.map((last) =>
+    moves.map(
+      (move) =>
+        move.generator === last.generator ||
+        (move.generator < last.generator &&
+          String(compose(move.perm, last.perm)) ===
+            String(compose(last.perm, move.perm))),
+    ),
+  );
+
 /** What the moves do to a few points, with every reachable arrangement of them numbered. Solved is 0. */
-interface Projection {
+export interface Projection {
   index(perm: Perm): number;
   /** `next[index * moves.length + m]` is the arrangement after move `m`. */
   readonly next: Uint32Array;
@@ -44,22 +61,38 @@ interface Projection {
   readonly distance: Uint8Array;
 }
 
-function project(
+export function project(
   moves: readonly Move[],
-  points: readonly number[],
+  points: readonly (number | readonly number[])[],
 ): Projection {
+  /** Where each list of points that look the same begins and ends. Their order doesn't count, so they are sorted. */
+  const alike: [from: number, to: number][] = [];
+  const all: number[] = [];
+  for (const point of points)
+    if (typeof point === "number") all.push(point);
+    else alike.push([all.length, all.push(...point)]);
+  const sorted = (places: number[]) => {
+    for (const [from, to] of alike)
+      places
+        .slice(from, to)
+        .sort((a, b) => a - b)
+        .forEach((place, i) => (places[from + i] = place));
+    return places;
+  };
   const keyOf = (places: readonly number[]) => String.fromCharCode(...places);
   /** Where each move takes what is at a place. */
   const actions = moves.map(({ perm }) => invert(perm));
   /** Where the points are, in every arrangement. */
-  const arrangements = [points];
-  const indexOf = new Map([[keyOf(points), 0]]);
+  const arrangements = [sorted(all)];
+  const indexOf = new Map([[keyOf(all), 0]]);
   const next: number[] = [];
   const distance = [0];
   // Breadth first, so an arrangement is first met at its distance.
   for (let i = 0; i < arrangements.length; i++) {
     for (const action of actions) {
-      const arrangement = arrangements[i]!.map((place) => action[place]!);
+      const arrangement = sorted(
+        arrangements[i]!.map((place) => action[place]!),
+      );
       const key = keyOf(arrangement);
       let index = indexOf.get(key);
       if (index === undefined) {
@@ -73,7 +106,7 @@ function project(
   return {
     index: (perm) => {
       const places = invert(perm);
-      return indexOf.get(keyOf(points.map((point) => places[point]!)))!;
+      return indexOf.get(keyOf(sorted(all.map((point) => places[point]!))))!;
     },
     next: Uint32Array.from(next),
     distance: Uint8Array.from(distance),
@@ -108,16 +141,7 @@ export function wordSearch(
   views: readonly (readonly number[])[],
 ): WordSearch {
   const projections = views.map((points) => project(moves, points));
-  /** Whether move `m` after move `last` repeats it, or is the redundant order of two commuting moves. */
-  const redundant = moves.map((last) =>
-    moves.map(
-      (move) =>
-        move.generator === last.generator ||
-        (move.generator < last.generator &&
-          String(compose(move.perm, last.perm)) ===
-            String(compose(last.perm, move.perm))),
-    ),
-  );
+  const redundant = redundancies(moves);
 
   function ofLength(
     target: Perm,

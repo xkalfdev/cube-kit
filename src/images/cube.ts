@@ -1,14 +1,7 @@
 /** Cubes with any number of layers. A sticker is 1 wide, so that a cube reaches from `-layers / 2` to `layers / 2`. */
 import type { Puzzle } from "./puzzle";
-import {
-  add,
-  scale,
-  solid,
-  type NetFace,
-  type Sticker,
-  type Turn,
-  type Vector,
-} from "./solid";
+import { solid, type NetFace, type Sticker, type Turn } from "./solid";
+import { add, scale, type Vector } from "../vectors";
 
 /** Each face as the net shows it: the four sides in a row, U above F and D below it. */
 export const FACES = {

@@ -1,8 +1,8 @@
 # cube-kit
 
-Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 56 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
+Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle and for unofficial ones such as the Kilominx and the Face-Turning Octahedron, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 77 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
 
-It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the scrambled puzzles as SVG.
+It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the puzzles with official events as SVG.
 
 ## Install
 
@@ -21,6 +21,7 @@ import { scramble } from "@xkalfdev/cube-kit";
 
 scramble("333"); // random-state scramble, at most 21 face turns
 scramble("pyram"); // other puzzles go by their WCA event IDs, such as "444" and "sq1"
+scramble("kilominx"); // and unofficial ones, too
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
 scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
 scramble("easyxc", { length: 5 }); // cross and one F2L pair solvable in at most 5 moves
@@ -117,6 +118,26 @@ These types take only `rng`.
 | `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely    | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
 | `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves     | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
 
+These puzzles have no official events. Their types also take only `rng`, and have no [images](#images).
+
+| Type                             | What the scramble gives                                                                    | Notation                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves                                                        | As for `666`, with wide moves up to half of the layers, such as `4Rw`                                  |
+| `233`                            | 2x3x3, held flat: 25 random moves                                                          | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                                   |
+| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves                                              | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides                    |
+| `133`                            | 1x3x3, held flat: any state at least 2 moves from solved, all equally likely               | 8 or 9 half turns: `R2`, `L2`, `F2`, `B2`                                                              |
+| `223`                            | 2x2x3, held upright: any state at least 2 moves from solved, all equally likely            | Exactly 14 moves of U and D, and the half turns `R2` and `F2`                                          |
+| `ivy`                            | Ivy Cube: any state at least 2 moves from solved, all equally likely                       | Exactly 8 moves of R, L, D and B. [Details](#ivy-cube-dino-cube-and-redi-cube)                         |
+| `dino`                           | Dino Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 11 moves around its 8 corners. [Details](#ivy-cube-dino-cube-and-redi-cube)                    |
+| `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely                      | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube)  |
+| `kilominx`                       | Kilominx: any state at least 2 moves from solved, all equally likely                       | Usually 22 to 26 face turns, such as `BL2'`. [Details](#kilominx)                                      |
+| `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 18 to 22 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
+| `gear`                           | Gear Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 7 moves such as `U3` or `R2'`. [Details](#gear-cube)                                           |
+| `fto`                            | Face-Turning Octahedron: any state at least 2 moves from solved, all equally likely        | Usually 29 to 34 face turns, such as `BR'`. [Details](#face-turning-octahedron-and-diamond)            |
+| `diamond`                        | Skewb Diamond: any state at least 2 moves from solved, all equally likely                  | Exactly 10 moves of U, R, F and L. [Details](#face-turning-octahedron-and-diamond)                     |
+| `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely              | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                                        |
+| `15puzzle`                       | 15 puzzle: as for `8puzzle`                                                                | At most 71 moves, usually 38 to 55. [Details](#sliding-puzzles)                                        |
+
 #### Clock
 
 Hold the puzzle with 12 o'clock on top and either side in front, with all pins down.
@@ -155,6 +176,53 @@ Hold the puzzle so that the front of the middle layer has its narrow part on the
 - `(X,Y)` turns the top layer by X times 30 degrees and the bottom layer by Y times 30 degrees, each clockwise as seen when facing it. X and Y are from -5 to 6; a negative number turns the other way.
 - `/` turns the right half of the puzzle by 180 degrees. It is always possible when the scramble gets to it, and also at the end.
 - All states that the table describes are equally likely. `(X,Y)` counts as one move and `/` as another. Most scrambles have 21 to 25 moves; they are short, but not always as short as possible.
+
+#### Ivy Cube, Dino Cube and Redi Cube
+
+Hold the puzzle with one face on top (U) and one in front (F). Each move turns a corner and what moves along with it by 120 degrees, clockwise as seen from outside that corner. `R'` and so on go the other way.
+
+- **Dino Cube and Redi Cube:** the capital letters are the upper corners and the small ones the lower corners, going around the puzzle: `F` and `f` on the front right, `L` and `l` on the front left, `B` and `b` on the back left, `R` and `r` on the back right.
+- **Ivy Cube:** only four corners turn. Hold it so that these are the upper back right (`R`), the upper front left (`L`), the lower front right (`D`) and the lower back left (`B`).
+- A Dino Cube can also be solved as the mirror image of its usual colours. Its scrambles are at least 2 moves from either.
+
+#### Kilominx
+
+A Kilominx is a Megaminx with only corners. Hold it with one face on top (`U`) and one in front (`F`).
+
+- Going around `U` clockwise from `F`, as seen from above, the upper faces are `F`, `L`, `BL`, `BR` and `R`. Each lower face is opposite an upper one: `D` of `U`, `B` of `F`, `DBR` of `L`, `DR` of `BL`, `DL` of `BR` and `DBL` of `R`.
+- A move turns that face by 72 degrees, clockwise as seen when facing it, and with `2` by 144. `R'` and `R2'` go the other way.
+
+#### Master Pyraminx
+
+Hold the puzzle with one face flat at the bottom and one in front, as a Pyraminx.
+
+- `U`, `L`, `R` and `B` turn the two layers at the upper, left, right and back corner by 120 degrees, clockwise as seen from outside that corner. `U'` and so on go the other way.
+- `Uw`, `Lw`, `Rw` and `Bw` turn three layers: everything but the layer at the opposite face.
+- `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip.
+
+#### Gear Cube
+
+Hold the puzzle with one face on top (`U`) and one in front (`F`). The opposite faces, L, D and B, never turn.
+
+- `U`, `R` and `F` turn that face by half a turn, clockwise as seen when facing it. The middle layer behind it goes along by a quarter turn.
+- A number says how many half turns to make: `R3` is one and a half full turns of R. `R'` and `R3'` go the other way. All of that counts as one move.
+- How the gears are turned is part of the state.
+
+#### Face-Turning Octahedron and Diamond
+
+Hold the puzzle with one face flat on top (`U`) and a corner of that face pointing at you. The faces `U`, `R`, `F` and `L` then meet at that corner, in clockwise order. The other faces are opposite these: `D` of `U`, `B` of `F`, `BL` of `R` and `BR` of `L`.
+
+- A move turns that face by 120 degrees, clockwise as seen when facing it. `R'` and so on go the other way.
+- **Face-Turning Octahedron (FTO):** a move turns the outer third of the puzzle. This takes longer than for other puzzles, so make its scrambles [in a worker](#the-first-call).
+- **Diamond:** the [Skewb Diamond](https://www.jaapsch.net/puzzles/diamond.htm), whose cuts go through the middle, so that a move turns half of the puzzle.
+
+#### Sliding puzzles
+
+Start with the tiles in order, row by row, and the empty space at the bottom right.
+
+- `U`, `R`, `D` and `L` say which way a tile slides into the empty space. A number says how many tiles do so, one after the other: `D2` is the same as `D D`, and counts as one move.
+- The empty space can end up anywhere.
+- `8puzzle` scrambles are as short as possible. Those of `15puzzle` aren't.
 
 ## Options
 
@@ -292,7 +360,7 @@ const yellowOnTop = drawScramble("pll", moves, {
 const in3d = drawScramble("pll", moves, { view: "3d" });
 ```
 
-It draws every scramble type. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
+It draws all [3x3x3](#3x3x3) types and those of the WCA puzzles, but not the unofficial ones. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
 
 - **Moves** can come from anywhere, as long as they are in the notation of [that puzzle](#other-puzzles). Any white space separates them, so a Megaminx scramble can be in rows, and no moves at all give the solved puzzle. A move that is unknown, or a `/` that the Square-1 blocks, throws an error that names it, so you never get an image of another state.
 - **Cubes** take face turns, wide moves that leave at least one layer in place, such as `Rw` or `3Rw`, and the rotations `x`, `y` and `z`. The 3x3x3 also has the slice `M`, which turns like L. Lowercase wide moves such as `r` are not accepted.
@@ -344,6 +412,21 @@ Drawing takes a few milliseconds and doesn't need the tables [below](#the-first-
 Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
 `444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time. `444bf` takes about 1.5 times as long.
+
+The types of unofficial puzzles each build their own tables too, except those with random moves, which need none:
+
+| Type                              | First call  | Later calls                                        |
+| --------------------------------- | ----------- | -------------------------------------------------- |
+| `888` to `111111`, `233` to `337` | A few ms    | Under 1 ms                                         |
+| `133`, `diamond`                  | Up to 10 ms | Under 1 ms                                         |
+| `223`, `ivy`                      | Under 0.1 s | Under 1 ms                                         |
+| `dino`                            | 0.1 s       | 3 ms on average, rarely 40 ms                      |
+| `8puzzle`, `redi`                 | 0.2 s       | Under 1 ms                                         |
+| `gear`                            | 0.4 s       | Under 1 ms                                         |
+| `15puzzle`                        | 0.6 s       | Under 1 ms                                         |
+| `kilominx`                        | 0.7 s       | 12 ms on average, rarely 0.1 s                     |
+| `mpyram`                          | 1.1 s       | 6 ms on average, rarely 0.2 s                      |
+| `fto`                             | 1.8 s       | 0.3 s on average, sometimes over 2 s: use a worker |
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

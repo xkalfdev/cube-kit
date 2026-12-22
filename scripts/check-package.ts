@@ -15,13 +15,23 @@ const required = {
   easyxc: { length: 6 },
   "333custom": { pieces: { permute: ["UF", "UB", "UR"] } },
 };
+/** Unofficial puzzles have no image. */
+let images = 0;
 for (const type of Object.keys(scramblers)) {
   const moves = scramble(type, required[type]);
   if (!/^\\S+( \\S+)+$/.test(moves))
     throw new Error(type + " gave " + JSON.stringify(moves));
-  if (!/^<svg .*<\\/svg>$/.test(drawScramble(type, moves)))
-    throw new Error("No image of " + type);
+  let image;
+  try {
+    image = drawScramble(type, moves);
+  } catch (error) {
+    if (/^No image/.test(error.message)) continue;
+    throw error;
+  }
+  if (!/^<svg .*<\\/svg>$/.test(image)) throw new Error("No image of " + type);
+  images++;
 }
+if (images !== 56) throw new Error("Drew " + images + " types");
 `;
 
 const MISUSE = `

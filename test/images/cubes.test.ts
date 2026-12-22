@@ -3,7 +3,7 @@ import {
   drawScramble,
   scramble,
   scramblers,
-  type ScrambleType,
+  type DrawnType,
 } from "../../src/index";
 import * as cube3 from "../333/simulator";
 import { box, type Place } from "../box-simulator";
@@ -32,7 +32,7 @@ const FILLS = Object.fromEntries(
   Object.entries(LETTERS).map(([fill, letter]) => [letter, fill]),
 );
 
-const netOf = (type: ScrambleType, moves: string) =>
+const netOf = (type: DrawnType, moves: string) =>
   gridOf(drawScramble(type, moves), LETTERS);
 
 /** Lays out a cube as a net. `colourOf` says what is in each place. */
@@ -196,12 +196,23 @@ const LAYERS: Readonly<Record<string, number>> = {
   ...{ "444bf": 4, "555bf": 5 },
 };
 const OTHER_PUZZLES = ["clock", "minx", "pyram", "skewb", "sq1"];
+/** Those that have no images. */
+const NOT_DRAWN = [
+  ...["888", "999", "101010", "111111", "233", "334", "335", "336", "337"],
+  ...["133", "223"],
+  ...["gear"],
+  ...["fto", "diamond"],
+  ...["kilominx"],
+  ...["mpyram"],
+  ...["ivy", "dino", "redi"],
+  ...["8puzzle", "15puzzle"],
+] as const;
 const CUBES = Object.keys(scramblers).filter(
-  (type) => !OTHER_PUZZLES.includes(type),
-) as ScrambleType[];
+  (type) => ![...OTHER_PUZZLES, ...NOT_DRAWN].includes(type),
+) as DrawnType[];
 
 describe("drawScramble() with the scrambles of each type", () => {
-  const required: Partial<Record<ScrambleType, object>> = {
+  const required: Partial<Record<DrawnType, object>> = {
     "333custom": { pieces: { orient: ["UF", "UB"] } },
     easyc: { length: 4 },
     easyxc: { length: 6 },
@@ -255,6 +266,13 @@ describe("drawScramble()", () => {
     // @ts-expect-error also rejected at compile time
     expect(() => drawScramble("3x3", "R")).toThrow(/"3x3".*333/);
     expect(() => drawScramble("toString" as never, "R")).toThrow(/"toString"/);
+  });
+
+  test.each(NOT_DRAWN)("%s has no image", (type) => {
+    // @ts-expect-error also rejected at compile time
+    expect(() => drawScramble(type, "")).toThrow(
+      `No image for scramble type "${type}"`,
+    );
   });
 
   test("unknown options and views throw an error that says what is allowed", () => {
@@ -399,7 +417,7 @@ describe("the SVG", () => {
 
 test("drawing builds no solver tables", () => {
   const bytes = inFreshProcess(`
-    for (const type of Object.keys(cubeKit.scramblers)) cubeKit.drawScramble(type, "");
+    for (const type of ${JSON.stringify([...CUBES, ...OTHER_PUZZLES])}) cubeKit.drawScramble(type, "");
     for (const type of ["222", "333", "444", "pll", "roux"]) cubeKit.drawScramble(type, "R U F");
     cubeKit.drawScramble("sq1", "(1,0) /");
     cubeKit.drawScramble("clock", "UR3+");
