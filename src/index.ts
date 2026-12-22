@@ -17,4 +17,5 @@ export * from "./sliding";
 export * from "./corner-turning";
 export * from "./master-pyraminx";
 export * from "./kilominx";
+export * from "./octahedra";
 export * from "./sq1";

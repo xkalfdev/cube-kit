@@ -131,6 +131,8 @@ These puzzles have no official events. Their types also take only `rng`, and hav
 | `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely                      | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube)  |
 | `kilominx`                       | Kilominx: any state at least 2 moves from solved, all equally likely                       | Usually 22 to 26 face turns, such as `BL2'`. [Details](#kilominx)                                      |
 | `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 20 to 26 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
+| `fto`                            | Face-Turning Octahedron: any state at least 2 moves from solved, all equally likely        | Usually 29 to 34 face turns, such as `BR'`. [Details](#face-turning-octahedron-and-diamond)            |
+| `diamond`                        | Skewb Diamond: any state at least 2 moves from solved, all equally likely                  | Exactly 10 moves of U, R, F and L. [Details](#face-turning-octahedron-and-diamond)                     |
 | `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely              | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                                        |
 | `15puzzle`                       | 15 puzzle: as for `8puzzle`                                                                | At most 71 moves, usually 38 to 55. [Details](#sliding-puzzles)                                        |
 
@@ -197,6 +199,14 @@ Hold the puzzle with one face flat at the bottom and one in front, as a Pyraminx
 - `Uw`, `Lw`, `Rw` and `Bw` turn three layers: everything but the layer at the opposite face.
 - `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip.
 - The first call takes about 1.1 seconds. Later ones take a few milliseconds, and rarely up to 0.2 seconds.
+
+#### Face-Turning Octahedron and Diamond
+
+Hold the puzzle with one face flat on top (`U`) and a corner of that face pointing at you. The faces `U`, `R`, `F` and `L` then meet at that corner, in clockwise order. The other faces are opposite these: `D` of `U`, `B` of `F`, `BL` of `R` and `BR` of `L`.
+
+- A move turns that face by 120 degrees, clockwise as seen when facing it. `R'` and so on go the other way.
+- **Face-Turning Octahedron (FTO):** a move turns the outer third of the puzzle. The first call takes about 1.8 seconds. Later ones take about 0.3 seconds on average, and sometimes over 2, so make these scrambles [in a worker](#the-first-call).
+- **Diamond:** the [Skewb Diamond](https://www.jaapsch.net/puzzles/diamond.htm), whose cuts go through the middle, so that a move turns half of the puzzle.
 
 #### Sliding puzzles
 
