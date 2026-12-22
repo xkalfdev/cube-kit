@@ -11,152 +11,34 @@ import {
   tally,
   times,
 } from "./helpers";
-
-/**
- * A Skewb simulator that shares nothing with the package: centres and corner stickers in space, turned by real
- * rotations. x points to R, y to U, z to F.
- */
-type Vector = readonly [x: number, y: number, z: number];
-
-/**
- * The corner each move turns. WCA Regulation 12h describes them as seen with three faces visible: U on top, F on
- * the front left and R on the front right. The outline then has a vertex at the top, bottom right and bottom left.
- */
-const AXES: Record<string, Vector> = {
-  U: [-1, 1, -1],
-  R: [1, -1, -1],
-  L: [-1, -1, 1],
-  // The only corner that can't be seen.
-  B: [-1, -1, -1],
-};
-const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-/** Rotates `v` 120 degrees clockwise as seen by someone looking at the corner `n` from outside. */
-const turnClockwise = (v: Vector, n: Vector): Vector => {
-  const along = dot(v, n);
-  return [
-    (n[0] * along - v[0] - (n[1] * v[2] - n[2] * v[1])) / 2,
-    (n[1] * along - v[1] - (n[2] * v[0] - n[0] * v[2])) / 2,
-    (n[2] * along - v[2] - (n[0] * v[1] - n[1] * v[0])) / 2,
-  ];
-};
-
-const DIRECTIONS = [-1, 1].flatMap((s): Vector[] => [
-  [s, 0, 0],
-  [0, s, 0],
-  [0, 0, s],
-]);
-/** Each sticker's place: the middle of its piece, and the way it faces. First the 6 centres, then the corners. */
-const PLACES = [
-  ...DIRECTIONS.map((facing) => ({ piece: facing, facing })),
-  ...[-1, 1].flatMap((x) =>
-    [-1, 1].flatMap((y) =>
-      [-1, 1].flatMap((z) => {
-        const piece: Vector = [x, y, z];
-        return DIRECTIONS.filter((d) => dot(d, piece) === 1).map((facing) => ({
-          piece,
-          facing,
-        }));
-      }),
-    ),
-  ),
-];
-const placeOf = (piece: Vector, facing: Vector) =>
-  PLACES.findIndex(
-    (place) =>
-      dot(place.piece, piece) === dot(piece, piece) &&
-      dot(place.piece, place.piece) === dot(piece, piece) &&
-      dot(place.facing, facing) === 1,
-  );
-
-/** A Skewb is the sticker at each place. Stickers are numbered by their places when solved. */
-type Skewb = readonly number[];
-const SOLVED: Skewb = PLACES.map((_, i) => i);
-
-/** Per move, the place each place gets its sticker from. */
-const MOVES = new Map(
-  Object.entries(AXES).flatMap(([name, axis]) => {
-    const once = [...SOLVED];
-    PLACES.forEach(({ piece, facing }, i) => {
-      // The cut goes through the middle of the puzzle.
-      if (dot(piece, axis) > 0)
-        once[placeOf(turnClockwise(piece, axis), turnClockwise(facing, axis))] =
-          i;
-    });
-    return [
-      [name, once],
-      [`${name}'`, once.map((from) => once[from]!)],
-    ] as const;
-  }),
-);
-const MOVE_NAMES = [...MOVES.keys()];
-
-const apply = (moves: string, skewb = SOLVED): Skewb =>
-  moves
-    .split(" ")
-    .filter(Boolean)
-    .reduce((s, move) => MOVES.get(move)!.map((from) => s[from]!), skewb);
-
-/** Numbers every arrangement of the stickers at `places`, which no move exchanges with others. */
-function enumerate(places: readonly number[]) {
-  const offset = places[0]!;
-  const actions = [...MOVES.values()].map((from) =>
-    places.map((place) => from[place]! - offset),
-  );
-  const arrangements = [[...places]];
-  const numbers = new Map([[String(places), 0]]);
-  const next: number[] = [];
-  for (const arrangement of arrangements)
-    for (const from of actions) {
-      const after = from.map((i) => arrangement[i]!);
-      const key = String(after);
-      if (!numbers.has(key)) numbers.set(key, arrangements.push(after) - 1);
-      next.push(numbers.get(key)!);
-    }
-  return {
-    size: arrangements.length,
-    next: Uint16Array.from(next),
-    of: (skewb: Skewb) =>
-      numbers.get(String(places.map((place) => skewb[place])))!,
-  };
-}
-
-// Every arrangement of the centres goes with every one of the corners.
-const centres = enumerate(SOLVED.slice(0, 6));
-const corners = enumerate(SOLVED.slice(6));
-const UNSEEN = 255;
-
-const stateOf = (skewb: Skewb) =>
-  centres.of(skewb) * corners.size + corners.of(skewb);
-
-/** How many moves every reachable state needs, by breadth-first search. */
-function measureDistances(): Uint8Array {
-  const distances = new Uint8Array(centres.size * corners.size).fill(UNSEEN);
-  const queue = new Uint32Array(distances.length);
-  distances[0] = 0;
-  let end = 1;
-  for (let i = 0; i < end; i++) {
-    const state = queue[i]!;
-    const a = Math.floor(state / corners.size) * MOVE_NAMES.length;
-    const b = (state % corners.size) * MOVE_NAMES.length;
-    for (let m = 0; m < MOVE_NAMES.length; m++) {
-      const after = centres.next[a + m]! * corners.size + corners.next[b + m]!;
-      if (distances[after] !== UNSEEN) continue;
-      distances[after] = distances[state]! + 1;
-      queue[end++] = after;
-    }
-  }
-  return distances;
-}
+import { at, searchStates } from "./search";
+import {
+  apply,
+  AXES,
+  MOVE_NAMES,
+  MOVES,
+  placeOf,
+  PLACES,
+  SOLVED,
+  type Skewb,
+  type Vector,
+} from "./skewb-simulator";
 
 let distances: Uint8Array;
+let stateOf: (skewb: Skewb) => number;
+let looksOf: (state: number) => readonly [number, number];
 beforeAll(() => {
-  distances = measureDistances();
+  // Every arrangement of the centres goes with every one of the corners.
+  ({ distances, stateOf, looksOf } = searchStates(
+    [...MOVES.values()],
+    at(SOLVED.slice(0, 6)),
+    at(SOLVED.slice(6)),
+  ));
 }, 20_000);
 
 describe("simulator", () => {
   /** What is where the sticker `facing` on `piece` was, as the place it came from. */
-  const at = (skewb: Skewb, piece: Vector, facing: Vector) =>
+  const seen = (skewb: Skewb, piece: Vector, facing: Vector) =>
     PLACES[skewb[placeOf(piece, facing)]!]!;
   const U: Vector = [0, 1, 0];
   const R: Vector = [1, 0, 0];
@@ -178,8 +60,8 @@ describe("simulator", () => {
       const axis = AXES[move]!;
       faces.forEach((face, i) => {
         const to = faces[(i + 1) % 3]!;
-        expect(at(after, to, to).facing).toEqual(face);
-        expect(at(after, axis, to).facing).toEqual(face);
+        expect(seen(after, to, to).facing).toEqual(face);
+        expect(seen(after, axis, to).facing).toEqual(face);
       });
       // 3 centres and the 3 stickers of 4 corners.
       expect(after.filter((sticker, i) => sticker !== i).length).toBe(15);
@@ -189,7 +71,7 @@ describe("simulator", () => {
   test("the corner nearest to the viewer never moves", () => {
     for (const facing of [U, R, F])
       for (const move of MOVE_NAMES)
-        expect(at(apply(move), [1, 1, 1], facing).piece).toEqual([1, 1, 1]);
+        expect(seen(apply(move), [1, 1, 1], facing).piece).toEqual([1, 1, 1]);
   });
 
   test("known sequences have their known order", () => {
@@ -254,9 +136,9 @@ describe("scramble('skewb')", () => {
     // Leaving out the nearest states makes some arrangements a little rarer, so count those that are left.
     const views: Record<string, (state: number) => number> = {
       distance: (state) => distances[state]!,
-      centres: (state) => Math.floor(state / corners.size),
+      centres: (state) => looksOf(state)[0],
       // All 8,748 arrangements would leave too few samples for each, so 12 share a count.
-      corners: (state) => (state % corners.size) % 729,
+      corners: (state) => looksOf(state)[1] % 729,
       // Mixes both, to show whether they depend on each other.
       both: (state) => state % 997,
     };

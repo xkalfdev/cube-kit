@@ -1,8 +1,7 @@
 /** The Pyraminx. Everything exported here is public. */
-import { compose, groupSampler, type Perm } from "./groups";
-import { redraw, scrambler } from "./options";
-import { randomInt, type Rng } from "./random";
-import { wordSearch, type Move } from "./words";
+import { fixedLengthScrambler } from "./fixed-length";
+import type { Perm } from "./groups";
+import { randomInt } from "./random";
 
 /** Where a clockwise turn of each corner takes the other three: each to the place of the next. */
 const TURNS = { U: "LBR", L: "URB", R: "BLU", B: "RUL" };
@@ -20,11 +19,6 @@ const STICKERS = ["edge", "centre"].flatMap((kind) =>
   ),
 );
 
-/** Every state can be solved in 11 moves without the tips, and also has a scramble of exactly 11. */
-const LENGTH = 11;
-/** WCA Regulation 4b3: a state must need at least this many moves, tips included. */
-const MINIMUM = 6;
-
 function clockwise(corner: string, cycle: string): Perm {
   const before = (letter: string) => cycle.at(cycle.indexOf(letter) - 1)!;
   return STICKERS.map((sticker, i) => {
@@ -36,47 +30,35 @@ function clockwise(corner: string, cycle: string): Perm {
   });
 }
 
-function build(): (rng: Rng) => string[] {
-  const moves = Object.entries(TURNS).flatMap(
-    ([name, cycle], generator): Move[] => {
-      const perm = clockwise(name, cycle);
-      return [
-        { name, generator, perm },
-        { name: `${name}'`, generator, perm: compose(perm, perm) },
-      ];
-    },
-  );
-  const sample = groupSampler(moves.map(({ perm }) => perm));
-  const points = (...names: string[]) => names.map((n) => STICKERS.indexOf(n));
-  const edges = ["edge UL", "edge UR", "edge UB", "edge LR", "edge LB"];
-  const centres = ["centre UL", "centre LU", "centre RU", "centre BU"];
-  const { ofLength, isCloserThan } = wordSearch(moves, [
-    // The sixth edge follows from the others.
-    points(...edges),
-    points(...centres, ...edges.slice(0, 2)),
-  ]);
-  return (rng) => {
-    const { state, tips } = redraw((r) => {
-      const state = sample(r);
-      // A tip turns along with its corner, so only a move of its own can set it apart, and only one can undo that.
-      const tips = CORNERS.flatMap((corner) => {
-        const tip = corner.toLowerCase();
-        return [[], [tip], [`${tip}'`]][randomInt(r, 3)]!;
-      });
-      return isCloserThan(state, MINIMUM - tips.length)
-        ? undefined
-        : { state, tips };
-    }, rng);
-    return [...ofLength(state, LENGTH, rng)!, ...tips];
-  };
-}
-
-let draw: ReturnType<typeof build> | undefined;
+const points = (...names: string[]) => names.map((n) => STICKERS.indexOf(n));
+const EDGES = ["edge UL", "edge UR", "edge UB", "edge LR", "edge LB"];
+const CENTRES = ["centre UL", "centre LU", "centre RU", "centre BU"];
 
 /**
  * `pyram`: a random state of the Pyraminx that needs at least 6 moves, tips included. Always 11 moves of U, L, R
  * and B, and then one for each turned tip.
  */
-export const scramblePyram = scrambler((rng) =>
-  (draw ??= build())(rng).join(" "),
-);
+export const scramblePyram = fixedLengthScrambler({
+  turns: () =>
+    Object.fromEntries(
+      Object.entries(TURNS).map(([name, cycle]) => [
+        name,
+        clockwise(name, cycle),
+      ]),
+    ),
+  views: [
+    // The sixth edge follows from the others.
+    points(...EDGES),
+    points(...CENTRES, ...EDGES.slice(0, 2)),
+  ],
+  // Every state can be solved in 11 moves without the tips, and also has a scramble of exactly 11.
+  length: 11,
+  // WCA Regulation 4b3, tips included.
+  minimum: 6,
+  // A tip turns along with its corner, so only a move of its own can set it apart, and only one can undo that.
+  ending: (rng) =>
+    CORNERS.flatMap((corner) => {
+      const tip = corner.toLowerCase();
+      return [[], [tip], [`${tip}'`]][randomInt(rng, 3)]!;
+    }),
+});

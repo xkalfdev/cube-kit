@@ -38,6 +38,12 @@ export const scrambler =
     return make(options.rng ?? cryptoRng);
   };
 
+/** As `scrambler`, for one that first has to build tables. It does so on its first call, and gives single moves. */
+export function lazyScrambler(build: () => (rng: Rng) => string[]) {
+  let make: ReturnType<typeof build> | undefined;
+  return scrambler((rng) => (make ??= build())(rng).join(" "));
+}
+
 /** More than any working random source needs: the most restrictive types are trivial half of the time. */
 const MAX_DRAWS = 1000;
 

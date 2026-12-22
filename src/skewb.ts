@@ -1,8 +1,6 @@
 /** The Skewb. The corner nearest to the viewer, URF, never moves: a turn there equals one around DBL. */
-import { compose, groupSampler, type Perm } from "./groups";
-import { redraw, scrambler } from "./options";
-import type { Rng } from "./random";
-import { wordSearch, type Move } from "./words";
+import { fixedLengthScrambler } from "./fixed-length";
+import type { Perm } from "./groups";
 
 const CENTRES = ["U", "R", "F", "D", "L", "B"];
 
@@ -29,11 +27,6 @@ const TURNS = {
   B: ["DBL", "UFR"],
 } as const;
 
-/** Every state can be solved in 11 moves, and those at least 7 away also have a scramble of exactly 11. */
-const LENGTH = 11;
-/** WCA Regulation 4b3c: a state must need at least this many moves. */
-const MINIMUM = 7;
-
 function clockwise([corner, opposite]: readonly [string, string]): Perm {
   const previous = (face: string) => {
     const cycle = corner.includes(face) ? corner : opposite;
@@ -49,34 +42,21 @@ function clockwise([corner, opposite]: readonly [string, string]): Perm {
   });
 }
 
-function build(): (rng: Rng) => string[] {
-  const moves = Object.entries(TURNS).flatMap(
-    ([name, turn], generator): Move[] => {
-      const perm = clockwise(turn);
-      return [
-        { name, generator, perm },
-        { name: `${name}'`, generator, perm: compose(perm, perm) },
-      ];
-    },
-  );
-  const sample = groupSampler(moves.map(({ perm }) => perm));
-  const { ofLength, isCloserThan } = wordSearch(moves, [
+/** `skewb`: a random state of the Skewb that needs at least 7 moves, always as 11 moves of R, U, L and B. */
+export const scrambleSkewb = fixedLengthScrambler({
+  turns: () => ({
+    U: clockwise(TURNS.U),
+    R: clockwise(TURNS.R),
+    L: clockwise(TURNS.L),
+    B: clockwise(TURNS.B),
+  }),
+  views: [
     CENTRES.map((_, i) => i),
     // One sticker of each corner.
     CORNERS.map((corner) => STICKERS.indexOf(corner)),
-  ]);
-  return (rng) => {
-    const state = redraw((r) => {
-      const drawn = sample(r);
-      return isCloserThan(drawn, MINIMUM) ? undefined : drawn;
-    }, rng);
-    return ofLength(state, LENGTH, rng)!;
-  };
-}
-
-let draw: ReturnType<typeof build> | undefined;
-
-/** `skewb`: a random state of the Skewb that needs at least 7 moves, always as 11 moves of R, U, L and B. */
-export const scrambleSkewb = scrambler((rng) =>
-  (draw ??= build())(rng).join(" "),
-);
+  ],
+  // Every state can be solved in 11 moves, and those at least 7 away also have a scramble of exactly 11.
+  length: 11,
+  // WCA Regulation 4b3c.
+  minimum: 7,
+});
