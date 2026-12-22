@@ -104,6 +104,7 @@ These types take only `rng`.
 | `777`   | 7x7x7: 100 random moves                                           | As for `666`                                                                                  |
 | `clock` | Clock: any state that needs at least 2 moves, all equally likely  | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
 | `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
+| `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely  | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
 
 #### Clock
 
@@ -120,6 +121,13 @@ Hold the puzzle with one face on top (`U`) and one in front.
 - `R++` turns everything but the left face's layer by 144 degrees, clockwise as seen from the right. `D++` turns everything but the top layer by 144 degrees, clockwise as seen from below. `R--` and `D--` go the other way. The three pieces where the top meets the left face stay in place in all four.
 - `U` and `U'` turn the top layer by 72 degrees, clockwise and counter-clockwise. As in official scrambles, a row ends with `U` after `D++` and with `U'` after `D--`.
 - The scramble is one line. To show its 7 rows, break it after each `U` or `U'`.
+
+#### Pyraminx
+
+Hold the puzzle with one face flat at the bottom and one in front.
+
+- `U`, `L`, `R` and `B` turn the two layers at the upper, left, right and back corner by 120 degrees, clockwise as seen from outside that corner. `U'` and so on go the other way. There are always exactly 11 of these moves.
+- `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip, so there are none to four. The minimum of 6 moves includes them.
 
 ## Options
 
@@ -243,7 +251,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So does `222`.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222` and `pyram`.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

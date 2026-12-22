@@ -4,6 +4,7 @@ export * from "./333";
 export * from "./big-cubes";
 export * from "./clock";
 export * from "./minx";
+export * from "./pyram";
 export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
 export * from "./scramblers";
