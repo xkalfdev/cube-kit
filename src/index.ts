@@ -2,6 +2,8 @@ export type { Case } from "./cases";
 export { ollCases, type OllCaseName } from "./oll";
 export { pllCases, type PllCase, type PllCaseName } from "./pll";
 export type { Rng } from "./random";
+export { ttllCases, type TtllCaseName } from "./ttll";
+export { zbllCases, type ZbllCaseName } from "./zbll";
 export {
   scramble,
   scramble2gll,
@@ -26,6 +28,9 @@ export {
   scramblePll,
   scramblers,
   scrambleSbrx,
+  scrambleTtll,
+  scrambleZbll,
+  scrambleZbllx2,
   scrambleZzll,
   type CaseOptions,
   type CustomOptions,
@@ -36,4 +41,5 @@ export {
   type PieceSelection,
   type ScrambleOptions,
   type ScrambleType,
+  type Zbllx2Options,
 } from "./scramblers";
