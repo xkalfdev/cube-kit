@@ -21,7 +21,8 @@ const MAX_LENGTH = 21;
 const MAX_PHASE2_LENGTH = 10;
 
 export const FACES = "URFDLB";
-const SUFFIXES = ["", "2", "'"];
+/** What follows the face for 1 to 3 quarter turns. */
+export const SUFFIXES = ["", "2", "'"];
 
 export type Axis = "UD" | "RL" | "FB";
 const AXES: readonly Axis[] = ["UD", "RL", "FB"];
@@ -81,6 +82,9 @@ export function generate(
   let view = views[0]!;
   let phase1Length = 0;
   const path: number[] = [];
+  /** The cube after each move of the path. Only the first `cubesKept` are up to date: phase 1 rarely needs them. */
+  const cubes: Cube[] = [];
+  let cubesKept = 0;
 
   /** The path as moves on the original cube, or undefined if it breaks a restriction. */
   function finish(): string[] | undefined {
@@ -188,16 +192,19 @@ export function generate(
         const found = phase1(nextTwist, nextFlip, nextSlice, left - 1, face);
         if (found) return found;
         path.pop();
+        cubesKept = Math.min(cubesKept, path.length);
       }
     }
     return undefined;
   }
 
   function startPhase2(lastFace: number): string[] | undefined {
-    const cube = path.reduce(
-      (result, move) => multiplyCubes(result, t.moveCubes[move]!),
-      view.cube,
-    );
+    for (; cubesKept < path.length; cubesKept++)
+      cubes[cubesKept] = multiplyCubes(
+        cubes[cubesKept - 1] ?? view.cube,
+        t.moveCubes[path[cubesKept]!]!,
+      );
+    const cube = cubes[path.length - 1] ?? view.cube;
     const corners = t.cornerPerm.index(cube.corners);
     const edges = t.edgePerm.index(cube.edges);
     const slice = t.slicePerm.index(cube.edges);

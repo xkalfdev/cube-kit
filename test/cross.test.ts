@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
-import { FACE_TURNS, hasRedundantTurn, seeded } from "./helpers";
+import {
+  FACE_TURNS,
+  hasRedundantTurn,
+  inFreshProcess,
+  seeded,
+} from "./helpers";
 import { apply, SOLVED, type Cube } from "./simulator";
 
 /*
@@ -55,7 +60,11 @@ function countByDistance(distances: Map<number, number>, limit: number) {
   return counts;
 }
 
-/** Whether at most `turns` more turns bring the stickers to an arrangement in `reached`. */
+const crossDistances = explore(CROSS, 8);
+const NEAR = 4;
+const nearXcross = XCROSSES.map((tracked) => explore(tracked, NEAR));
+
+/** Whether at most `turns` more turns bring the cross and a pair to an arrangement in `reached`. */
 const canReach = (
   reached: Map<number, number>,
   places: readonly number[],
@@ -63,6 +72,8 @@ const canReach = (
 ): boolean =>
   reached.has(pack(places)) ||
   (turns > 0 &&
+    // Hopeless if the cross alone is too far away.
+    crossDistances.get(pack(places.slice(0, CROSS.length)))! <= NEAR + turns &&
     TURNS.some((turn) =>
       canReach(
         reached,
@@ -70,10 +81,6 @@ const canReach = (
         turns - 1,
       ),
     ));
-
-const crossDistances = explore(CROSS, 8);
-const NEAR = 4;
-const nearXcross = XCROSSES.map((tracked) => explore(tracked, NEAR));
 
 const select = (cube: Cube, tracked: readonly number[]) => {
   const places = placesIn(cube);
@@ -312,35 +319,21 @@ describe.each([
 });
 
 test("the cross tables are built once, by the first scramble that needs them", () => {
-  // A fresh process, because this one has already built them. It counts the bytes of new typed arrays.
-  const script = `
-    let bytes = 0;
-    for (const name of ["Uint8Array", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array"]) {
-      const count = (array) => ((bytes += array.byteLength), array);
-      globalThis[name] = new Proxy(globalThis[name], {
-        construct: (target, args) => count(new target(...args)),
-        get: (target, key) => key === "from" ? (...args) => count(target.from(...args)) : target[key],
-      });
-    }
-    const { scramble, scramblers } = await import(${JSON.stringify(import.meta.resolve("../src/index"))});
-    const added = (type, options) => {
-      const before = bytes;
-      scramble(type, { rng: Math.random, ...options });
-      return bytes - before;
+  // Every other type goes first. Had any of them built the cross tables, none would be left for easyc to build.
+  const [first, ...later] = inFreshProcess(`
+    const { scramble, scramblers } = cubeKit;
+    const rng = Math.random;
+    const pieces = { orient: ["UF", "UB", "UL"] };
+    for (const type of Object.keys(scramblers))
+      if (!type.startsWith("easy"))
+        scramble(type, type === "333custom" ? { rng, pieces } : { rng });
+    const added = (type, length) => {
+      const before = bytes();
+      scramble(type, { rng, length });
+      return bytes() - before;
     };
-    added("333");
-    const others = Object.keys(scramblers)
-      .filter((type) => !type.startsWith("easy"))
-      .map((type) => added(type, type === "333custom" ? { pieces: { orient: ["UF", "UB", "UL"] } } : {}));
-    const first = added("easyc", { length: 3 });
-    const later = [added("easyc", { length: 8 }), added("easyxc", { length: 3 })];
-    console.log(JSON.stringify({ others, first, later }));
-  `;
-  const { stdout, stderr } = Bun.spawnSync([process.execPath, "-e", script]);
-  expect(stderr.toString()).toBe("");
-  const { others, first, later } = JSON.parse(stdout.toString());
-  expect(others.length).toBeGreaterThan(10);
-  expect(Math.max(...others)).toBe(0);
+    return [added("easyc", 3), added("easyc", 8), added("easyxc", 3)];
+  `) as number[];
   expect(first).toBeGreaterThan(100_000);
   expect(later).toEqual([0, 0]);
 });

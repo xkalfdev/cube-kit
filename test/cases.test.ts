@@ -9,10 +9,19 @@ import {
   type PllCaseName,
 } from "../src/index";
 import { OLL_ALGORITHMS, PLL_ALGORITHMS } from "./algorithms";
-import { FACE_TURNS, hasRedundantTurn, seeded } from "./helpers";
+import {
+  AUF,
+  count,
+  expectFrequency,
+  FACE_TURNS,
+  hasRedundantTurn,
+  isF2lSolved,
+  seeded,
+  SINGLE_TURNS,
+  times,
+} from "./helpers";
 import { apply, colourAt, fingerprint, SOLVED, type Cube } from "./simulator";
 
-const AUF = ["", "U", "U2", "U'"];
 const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 const SOLVED_VIEW = "DDDDDDDDDFFFLLLBBBRRR";
 
@@ -79,20 +88,6 @@ const sameCase = (view: string): Set<string> =>
 /** What is left of a view when a turn of U afterwards is ignored. */
 const upToAuf = (view: string) => fourTimes(view, turnU).sort()[0]!;
 
-const isCrossAndF2lSolved = (cube: Cube): boolean =>
-  // Everything below the last layer, compared with a solved cube.
-  cube
-    .filter(({ position }) => position[1] < 1)
-    .every(
-      ({ colour, position, normal }) =>
-        colour ===
-        SOLVED.find(
-          (s) =>
-            String(s.position) === String(position) &&
-            String(s.normal) === String(normal),
-        )!.colour,
-    );
-
 const ollOf = new Map(
   ollCases.flatMap(({ name, diagram }) =>
     [...sameCase(diagram)].map((view) => [view, name] as const),
@@ -103,21 +98,6 @@ const pllOf = new Map(
     [...sameCase(diagram)].map((view) => [view, name] as const),
   ),
 );
-
-const count = <T>(items: Iterable<T>): Map<T, number> => {
-  const counts = new Map<T, number>();
-  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
-  return counts;
-};
-
-/** Checks that something with probability `p` happened about as often as that. */
-function expectFrequency(times: number, samples: number, p: number) {
-  const tolerance = 4 * Math.sqrt(samples * p * (1 - p));
-  expect(Math.abs(times - samples * p)).toBeLessThanOrEqual(tolerance);
-}
-
-const times = <T>(n: number, make: () => T): T[] =>
-  Array.from({ length: n }, make);
 
 describe("case data", () => {
   test("OLL has cases 1 to 57 and oriented, covering all 216 orientations once", () => {
@@ -207,14 +187,12 @@ describe("requesting a case", () => {
         expect(moves.split(" ").length).toBeWithin(2, 22);
         expect(hasRedundantTurn(moves)).toBe(false);
         const cube = apply(moves);
-        expect(isCrossAndF2lSolved(cube)).toBe(true);
+        expect(isF2lSolved(cube)).toBe(true);
         expect(SOLVED_UP_TO_AUF).not.toContain(fingerprint(cube));
         views.add(grey(viewOf(cube)));
         const oriented = AUF.some((turn) => {
           const after = apply(`${turn} ${OLL_ALGORITHMS[name]}`, cube);
-          return (
-            isCrossAndF2lSolved(after) && viewOf(after).startsWith("DDDDDDDDD")
-          );
+          return isF2lSolved(after) && viewOf(after).startsWith("DDDDDDDDD");
         });
         expect(oriented).toBe(true);
       }
@@ -234,7 +212,7 @@ describe("requesting a case", () => {
         expect(moves.split(" ").length).toBeWithin(2, 22);
         expect(hasRedundantTurn(moves)).toBe(false);
         const cube = apply(moves);
-        expect(isCrossAndF2lSolved(cube)).toBe(true);
+        expect(isF2lSolved(cube)).toBe(true);
         expect(fingerprint(cube)).not.toBe(fingerprint(SOLVED));
         expect(sameCase(diagram)).toContain(viewOf(cube));
         angles.add(upToAuf(viewOf(cube)));
@@ -369,10 +347,7 @@ describe("options", () => {
           const moves = scramble("oll", { cases: ["27"], neutrality, rng });
           const fitting = names.filter((face) => {
             const cube = apply(`${faces[face]} ${moves} ${undo[face]}`);
-            return (
-              isCrossAndF2lSolved(cube) &&
-              ollOf.get(grey(viewOf(cube))) === "27"
-            );
+            return isF2lSolved(cube) && ollOf.get(grey(viewOf(cube))) === "27";
           });
           expect(fitting).toHaveLength(1);
           return fitting[0]!;
@@ -389,10 +364,7 @@ describe("options", () => {
         return fingerprint(apply(scramble("pll", options)));
       }),
     );
-    const singleTurns = [..."URFDLB"].flatMap((face) =>
-      ["", "2", "'"].map((suffix) => fingerprint(apply(face + suffix))),
-    );
-    for (const state of turned) expect(singleTurns).toContain(state);
+    for (const state of turned) expect(SINGLE_TURNS).toContain(state);
     expect(turned.size).toBeGreaterThan(9);
   });
 

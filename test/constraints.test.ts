@@ -7,53 +7,27 @@ import {
   type ScrambleType,
 } from "../src/index";
 import {
+  cornersAreCyclic,
   drawsFor,
+  expectUniform,
   FACE_TURNS,
   hasRedundantTurn,
+  inverse,
+  placed,
   scripted,
   seeded,
+  SINGLE_TURNS,
+  tally,
+  type Placed,
+  type RandomPieces,
 } from "./helpers";
-import {
-  apply,
-  fingerprint,
-  PIECE_NAMES,
-  pieces,
-  SOLVED,
-  type Cube,
-} from "./simulator";
+import { apply, fingerprint, PIECE_NAMES, SOLVED } from "./simulator";
 
 const CORNERS = PIECE_NAMES.corner;
 const EDGES = PIECE_NAMES.edge;
 const U_CORNERS = CORNERS.slice(0, 4);
 const U_EDGES = EDGES.slice(0, 4);
 const MIDDLE_EDGES = EDGES.slice(8);
-
-type Placed = Record<string, { piece: string; orientation: number }>;
-
-/** What is in every position, by name. */
-const placed = (cube: Cube): Placed =>
-  Object.fromEntries(
-    (["corner", "edge"] as const).flatMap((kind) =>
-      pieces(cube, kind).map(({ piece, orientation }, i) => [
-        PIECE_NAMES[kind][i]!,
-        { piece: PIECE_NAMES[kind][piece]!, orientation },
-      ]),
-    ),
-  );
-
-/** Pieces that take each other's places, each with this many orientations. */
-interface RandomPieces {
-  names: readonly string[];
-  orientations: number;
-}
-
-/** The U corners may only be turned as a whole, by AUF. */
-function cornersAreCyclic(at: Placed): boolean {
-  const order = U_CORNERS.map((name) =>
-    (U_CORNERS as readonly string[]).indexOf(at[name]!.piece),
-  );
-  return order.every((piece, i) => piece === (order[0]! + i) % 4);
-}
 
 const oppositeEdgesArePaired = (at: Placed): boolean =>
   ["UR UL", "UL UR", "UF UB", "UB UF"].includes(
@@ -143,25 +117,6 @@ function matches(type: StateType, at: Placed): boolean {
   );
 }
 
-/** Checks that every one of `outcomes` equally likely results turned up about equally often. */
-function expectUniform(seen: Map<string, number>, outcomes: number) {
-  const total = [...seen.values()].reduce((sum, count) => sum + count, 0);
-  const p = 1 / outcomes;
-  const tolerance = 5 * Math.sqrt(total * p * (1 - p));
-  expect(seen.size).toBe(outcomes);
-  for (const count of seen.values())
-    expect(Math.abs(count - total * p)).toBeLessThanOrEqual(tolerance);
-}
-
-const tally = (seen: Map<string, number>, key: string) =>
-  seen.set(key, (seen.get(key) ?? 0) + 1);
-
-const SINGLE_TURNS = new Set(
-  [..."URFDLB"].flatMap((face) =>
-    ["", "2", "'"].map((suffix) => fingerprint(apply(face + suffix))),
-  ),
-);
-
 describe.each(TYPES)("scramble('%s')", (type) => {
   test("gives the promised state, with every free piece roughly uniform", () => {
     const rng = seeded(10);
@@ -172,12 +127,15 @@ describe.each(TYPES)("scramble('%s')", (type) => {
     const orientations = random.map(({ names }) =>
       names.map(() => new Map<string, number>()),
     );
-    for (let i = 0; i < 500; i++) {
+    // 333fm takes twice as long to solve, and is also compared with 333 below.
+    const samples = type === "333fm" ? 300 : 400;
+    for (let i = 0; i < samples; i++) {
       const moves = scramble(type, { rng });
       expect(moves).toMatch(FACE_TURNS);
       expect(hasRedundantTurn(moves)).toBe(false);
-      const padding = type === "333fm" ? 6 : 0;
-      expect(moves.split(" ").length).toBeWithin(2, 22 + padding);
+      const isPadded = type === "333fm";
+      if (isPadded) expect(moves).toMatch(/^R' U' F .+ R' U' F$/);
+      expect(moves.split(" ").length).toBeWithin(2, isPadded ? 28 : 22);
 
       const cube = apply(moves);
       const at = placed(cube);
@@ -201,12 +159,6 @@ describe.each(TYPES)("scramble('%s')", (type) => {
 });
 
 describe("scramble('333fm')", () => {
-  test("starts and ends with R' U' F", () => {
-    const rng = seeded(12);
-    for (let i = 0; i < 100; i++)
-      expect(scramble("333fm", { rng })).toMatch(/^R' U' F .+ R' U' F$/);
-  });
-
   test("the padding is part of the random state, not added to it", () => {
     // Both types sample any cube, so from the same draws they should reach the same one.
     for (let seed = 0; seed < 20; seed++)
@@ -256,18 +208,6 @@ test.each([
 );
 
 describe("neutrality", () => {
-  const inverse = (rotation: string) =>
-    rotation
-      .split(" ")
-      .reverse()
-      .map((move) =>
-        /^$|2$/.test(move)
-          ? move
-          : move.endsWith("'")
-            ? move.slice(0, -1)
-            : `${move}'`,
-      )
-      .join(" ");
   const withY = (tilts: string[]) =>
     tilts.flatMap((tilt) => ["", "y", "y2", "y'"].map((y) => `${tilt} ${y}`));
   const ALLOWED = {
@@ -505,6 +445,14 @@ test("each type has a named function and an entry in the record", () => {
     vls: cubeKit.scrambleVls,
     easyc: cubeKit.scrambleEasyc,
     easyxc: cubeKit.scrambleEasyxc,
+    "2gen": cubeKit.scramble2gen,
+    "2genl": cubeKit.scramble2genl,
+    half: cubeKit.scrambleHalf,
+    roux: cubeKit.scrambleRoux,
+    "3gen_F": cubeKit.scramble3genF,
+    "3gen_L": cubeKit.scramble3genL,
+    RrU: cubeKit.scrambleRrU,
+    "333drud": cubeKit.scramble333drud,
   } satisfies Record<ScrambleType, unknown>;
   expect(Object.keys(scramblers).sort()).toEqual(Object.keys(named).sort());
   for (const type of Object.keys(scramblers) as ScrambleType[])

@@ -19,27 +19,34 @@ interface Sticker {
 
 export type Cube = readonly Sticker[];
 
-const FACES: Record<string, Vector> = {
-  U: [0, 1, 0],
-  R: [1, 0, 0],
-  F: [0, 0, 1],
-  D: [0, -1, 0],
-  L: [-1, 0, 0],
-  B: [0, 0, -1],
-};
-
 const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const same = (a: Vector, b: Vector) => a.every((value, i) => value === b[i]);
+
+/** Every position and normal there is. Stickers only refer to these, so turns can be looked up by identity. */
+const VECTORS: readonly Vector[] = [-1, 0, 1].flatMap((x) =>
+  [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z): Vector => [x, y, z])),
+);
+const vector = (...v: Vector): Vector =>
+  VECTORS.find((other) => same(v, other))!;
+
+const FACES: Record<string, Vector> = {
+  U: vector(0, 1, 0),
+  R: vector(1, 0, 0),
+  F: vector(0, 0, 1),
+  D: vector(0, -1, 0),
+  L: vector(-1, 0, 0),
+  B: vector(0, 0, -1),
+};
 
 /** Rotates `v` 90 degrees clockwise as seen by someone looking at the face with outward normal `n`. */
 const turnClockwise = (v: Vector, n: Vector): Vector => {
   const along = dot(v, n);
   // Rodrigues' formula at -90 degrees: v x n + n (n . v). Adding 0 turns -0 into 0.
-  return [
+  return vector(
     v[1] * n[2] - v[2] * n[1] + n[0] * along + 0,
     v[2] * n[0] - v[0] * n[2] + n[1] * along + 0,
     v[0] * n[1] - v[1] * n[0] + n[2] * along + 0,
-  ];
+  );
 };
 
 /** Which face each move turns like, and which layers (measured along that face's normal) it turns. */
@@ -63,45 +70,60 @@ const MOVES: Record<string, { face: string; layers: readonly number[] }> = {
 
 export const SOLVED: Cube = Object.entries(FACES).flatMap(
   ([colour, normal]) => {
-    const stickers: Sticker[] = [];
-    for (const x of [-1, 0, 1]) {
-      for (const y of [-1, 0, 1]) {
-        for (const z of [-1, 0, 1]) {
-          const position: Vector = [x, y, z];
-          if (dot(position, normal) === 1)
-            stickers.push({
-              colour,
-              piece: String(position),
-              position,
-              normal,
-            });
-        }
-      }
-    }
-    return stickers;
+    return VECTORS.filter((position) => dot(position, normal) === 1).map(
+      (position): Sticker => ({
+        colour,
+        piece: String(position),
+        position,
+        normal,
+      }),
+    );
   },
 );
+
+/** What a move does: where it takes each position in the turning layers, and each normal there. */
+interface Turn {
+  positions: ReadonlyMap<Vector, Vector>;
+  normals: ReadonlyMap<Vector, Vector>;
+}
+
+/** The moves met so far. Rotating stickers one by one took most of the simulator's time. */
+const turns = new Map<string, Turn>();
+
+function turnOf(token: string): Turn {
+  const known = turns.get(token);
+  if (known) return known;
+  const [, name = "", suffix = ""] = /^(\w+?)(2|')?$/.exec(token) ?? [];
+  const move = MOVES[name];
+  const axis = move && FACES[move.face];
+  if (!move || !axis)
+    throw new Error(`Simulator does not know the move "${token}"`);
+  const quarterTurns = suffix === "2" ? 2 : suffix === "'" ? 3 : 1;
+  const rotate = (v: Vector): [Vector, Vector] => {
+    let to = v;
+    for (let i = 0; i < quarterTurns; i++) to = turnClockwise(to, axis);
+    return [v, to];
+  };
+  const turn = {
+    positions: new Map(
+      VECTORS.filter((v) => move.layers.includes(dot(v, axis))).map(rotate),
+    ),
+    normals: new Map(Object.values(FACES).map(rotate)),
+  };
+  turns.set(token, turn);
+  return turn;
+}
 
 /** Applies a space-separated move sequence. Throws on anything that isn't a known move. */
 export function apply(moves: string, cube: Cube = SOLVED): Cube {
   for (const token of moves.split(" ").filter(Boolean)) {
-    const [, name = "", suffix = ""] = /^(\w+?)(2|')?$/.exec(token) ?? [];
-    const move = MOVES[name];
-    const axis = move && FACES[move.face];
-    if (!move || !axis)
-      throw new Error(`Simulator does not know the move "${token}"`);
-    const quarterTurns = suffix === "2" ? 2 : suffix === "'" ? 3 : 1;
-    for (let i = 0; i < quarterTurns; i++) {
-      cube = cube.map((sticker) =>
-        move.layers.includes(dot(sticker.position, axis))
-          ? {
-              ...sticker,
-              position: turnClockwise(sticker.position, axis),
-              normal: turnClockwise(sticker.normal, axis),
-            }
-          : sticker,
-      );
-    }
+    const { positions, normals } = turnOf(token);
+    cube = cube.map((sticker) => {
+      const position = positions.get(sticker.position);
+      if (!position) return sticker;
+      const { colour, piece, normal } = sticker;
+      return { colour, piece, position, normal: normals.get(normal)! };
+    });
   }
   return cube;
 }

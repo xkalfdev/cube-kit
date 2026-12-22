@@ -20,15 +20,17 @@ scramble("333custom", {
 });
 ```
 
-| Type                                                                    | Options besides `rng`                                                |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `333`, `333fm`, `edges`, `corners`                                      | none                                                                 |
-| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient`          |
-| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"`          |
-| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                               |
-| `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights |
-| `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                   |
-| `easyc`, `easyxc`                                                       | `length` (required) and `neutrality`                                 |
+| Type                                                                    | Options besides `rng`                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `333`, `333fm`, `edges`, `corners`                                      | none                                                                                       |
+| `333custom`                                                             | `pieces` (required): which pieces to `permute` and `orient`                                |
+| `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"`                                |
+| `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                                                     |
+| `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights                       |
+| `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                                         |
+| `easyc`, `easyxc`                                                       | `length` (required) and `neutrality`                                                       |
+| `2gen`, `2genl`, `half`, `roux`                                         | none; the scramble uses only the moves of the group                                        |
+| `3gen_F`, `3gen_L`, `RrU`, `333drud`                                    | none; the state is solvable with the moves of the group, but the scramble may use any face |
 
 The Roux types `sbrx`, `cmll` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
 

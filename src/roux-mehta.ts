@@ -1,14 +1,8 @@
 /** The practice states of the Roux and Mehta steps. Corners and edges are numbered as in `Orbit`. */
-import { randomCube, type RandomPieces } from "./constraints";
+import { free, randomCube } from "./constraints";
 import type { Cube } from "./cube";
 import { withOffset } from "./offsets";
 import { randomInt, type Rng } from "./random";
-
-/** Random in both position and orientation. */
-const free = (pieces: readonly number[]): RandomPieces => ({
-  permute: pieces,
-  orient: pieces,
-});
 
 /** All but DLF and DBL. */
 const SIX_CORNERS = [0, 1, 2, 3, 4, 7];

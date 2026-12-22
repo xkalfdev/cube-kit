@@ -9,8 +9,13 @@ import {
   type Neutrality,
 } from "../src/index";
 import {
+  AUF,
+  count,
+  expectFrequency,
+  expectUniform,
   FACE_TURNS,
   hasRedundantTurn,
+  inverse,
   isOddPermutation,
   seeded,
   twistSum,
@@ -65,20 +70,6 @@ const ALGORITHMS = new Map<string, string>([
   ["solved", ""],
 ]);
 
-const inverse = (moves: string): string =>
-  moves
-    .split(" ")
-    .filter(Boolean)
-    .reverse()
-    .map((move) =>
-      move.endsWith("2")
-        ? move
-        : move.endsWith("'")
-          ? move.slice(0, -1)
-          : `${move}'`,
-    )
-    .join(" ");
-
 /** Where each corner sticker of a diagram is on the cube: its place in the diagram, position and face. */
 const CORNER_STICKERS: [number, [number, number, number], string][] = [
   [0, [-1, 1, -1], "U"],
@@ -108,7 +99,6 @@ const viewOf = (cube: Cube): string =>
       ],
   ).join("");
 
-const AUF = ["", "U", "U2", "U'"];
 const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 
 /** Every view of each case, from its algorithm: U can be turned before and after. */
@@ -193,26 +183,6 @@ function sample(
   });
 }
 
-const count = <T>(items: Iterable<T>): Map<T, number> => {
-  const counts = new Map<T, number>();
-  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
-  return counts;
-};
-
-/** Checks that something with probability `p` happened about as often as that. */
-function expectFrequency(times: number, samples: number, p: number) {
-  const tolerance = 4.5 * Math.sqrt(samples * p * (1 - p));
-  expect(Math.abs(times - samples * p)).toBeLessThanOrEqual(tolerance);
-}
-
-/** Checks that `outcomes` results turned up, all about equally often. */
-function expectUniform(items: readonly unknown[], outcomes: number) {
-  const seen = count(items);
-  expect(seen.size).toBe(outcomes);
-  for (const times of seen.values())
-    expectFrequency(times, items.length, 1 / outcomes);
-}
-
 describe("corner case data", () => {
   test("the known algorithms give 43 different cases that cover every corner state", () => {
     // 27 orientations and 24 permutations, with no view shared between two cases.
@@ -275,17 +245,14 @@ describe.each(TYPES)("scramble('%s')", (type) => {
     const { places, orientations } = EDGES[type];
     for (const place of places) {
       const here = samples.map(({ edges }) => edges[place]!);
+      expectUniform(count(here.map(({ piece }) => piece)), places.length);
       expectUniform(
-        here.map(({ piece }) => piece),
-        places.length,
-      );
-      expectUniform(
-        here.map(({ orientation }) => orientation),
+        count(here.map(({ orientation }) => orientation)),
         orientations,
       );
     }
     expectUniform(
-      samples.map(({ offset }) => offset),
+      count(samples.map(({ offset }) => offset)),
       type === "cmll" ? 4 : 1,
     );
   }, 60_000);
@@ -293,13 +260,12 @@ describe.each(TYPES)("scramble('%s')", (type) => {
   test("shows a case from every angle, whatever the offset", () => {
     const samples = sample(type, 160, seeded(61), ["L4"]);
     expect(new Set(samples.map(({ view }) => view))).toEqual(VIEWS.get("L4")!);
-    expectUniform(
-      samples.map(({ view }) => view),
-      16,
-    );
+    expectUniform(count(samples.map(({ view }) => view)), 16);
     // Which piece is at the front right follows the turns of U, so it shows whether they and M go together.
     expectUniform(
-      samples.map(({ corners, offset }) => `${corners[0]!.piece} ${offset}`),
+      count(
+        samples.map(({ corners, offset }) => `${corners[0]!.piece} ${offset}`),
+      ),
       type === "cmll" ? 16 : 4,
     );
   }, 60_000);
@@ -355,8 +321,8 @@ describe.each(TYPES)("scramble('%s')", (type) => {
         seen.push(fitting.map(({ r }) => r).join());
         offsets.push(fitting[0]!.offset);
       }
-      expectUniform(seen, used / alike);
-      expectUniform(offsets, type === "cmll" ? 4 : 1);
+      expectUniform(count(seen), used / alike);
+      expectUniform(count(offsets), type === "cmll" ? 4 : 1);
     }
   }, 60_000);
 });

@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
   scramble,
   scramble333,
@@ -7,20 +7,30 @@ import {
 } from "../src/index";
 import {
   drawsFor,
+  expectFrequency,
   FACE_TURNS,
   hasRedundantTurn,
+  inFreshProcess,
   isOddPermutation,
   scripted,
   seeded,
+  times,
   twistSum,
 } from "./helpers";
-import { apply, fingerprint, pieces, SOLVED } from "./simulator";
+import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
 
 describe("scramble('333')", () => {
+  const samples = 600;
+  let scrambles: string[];
+  let cubes: Cube[];
+  beforeAll(() => {
+    const rng = seeded(5);
+    scrambles = times(samples, () => scramble("333", { rng }));
+    cubes = scrambles.map((moves) => apply(moves));
+  }, 60_000);
+
   test("is WCA notation, 2-21 face turns, and never turns a face twice in a row", () => {
-    const rng = seeded(1);
-    for (let i = 0; i < 300; i++) {
-      const moves = scramble("333", { rng });
+    for (const moves of scrambles) {
       expect(moves).toMatch(FACE_TURNS);
       expect(moves.split(" ").length).toBeWithin(2, 22);
       expect(hasRedundantTurn(moves)).toBe(false);
@@ -28,9 +38,7 @@ describe("scramble('333')", () => {
   });
 
   test("leaves a legal, unsolved cube", () => {
-    const rng = seeded(2);
-    for (let i = 0; i < 100; i++) {
-      const cube = apply(scramble("333", { rng }));
+    for (const cube of cubes) {
       expect(fingerprint(cube)).not.toBe(fingerprint(SOLVED));
 
       const corners = pieces(cube, "corner");
@@ -93,8 +101,6 @@ describe("scramble('333')", () => {
   });
 
   test("piece positions and orientations are roughly uniform", () => {
-    const samples = 1000;
-    const rng = seeded(5);
     const kinds = [
       { kind: "corner", count: 8, orientations: 3 },
       { kind: "edge", count: 12, orientations: 2 },
@@ -107,8 +113,7 @@ describe("scramble('333')", () => {
     );
     let odd = 0;
 
-    for (let i = 0; i < samples; i++) {
-      const cube = apply(scramble("333", { rng }));
+    for (const cube of cubes) {
       kinds.forEach(({ kind, count, orientations }, k) => {
         const found = pieces(cube, kind);
         if (kind === "corner" && isOddPermutation(found)) odd++;
@@ -119,18 +124,15 @@ describe("scramble('333')", () => {
       });
     }
 
-    // Every count is binomial; five standard deviations is loose, and the seed is fixed anyway.
-    const expectUniform = (counts: number[], p: number) => {
-      const tolerance = 5 * Math.sqrt(samples * p * (1 - p));
-      for (const count of counts)
-        expect(Math.abs(count - samples * p)).toBeLessThan(tolerance);
+    const expectShare = (counts: number[], p: number) => {
+      for (const count of counts) expectFrequency(count, samples, p);
     };
     kinds.forEach(({ count, orientations }, k) => {
-      expectUniform(placed[k]!, 1 / count);
-      expectUniform(turned[k]!, 1 / orientations);
+      expectShare(placed[k]!, 1 / count);
+      expectShare(turned[k]!, 1 / orientations);
     });
-    expectUniform([odd], 1 / 2);
-  }, 60_000);
+    expectShare([odd], 1 / 2);
+  });
 });
 
 describe("public API", () => {
@@ -160,27 +162,13 @@ describe("public API", () => {
   });
 
   test("importing the package builds no tables; the first scramble does", () => {
-    // A fresh process, because this one has already scrambled. It counts the typed arrays being created.
-    const script = `
-      let created = 0;
-      for (const name of ["Uint8Array", "Uint16Array", "Uint32Array", "Int8Array", "Int16Array", "Int32Array"]) {
-        globalThis[name] = new Proxy(globalThis[name], {
-          construct(target, args) {
-            created++;
-            return new target(...args);
-          },
-        });
-      }
-      const { scramble } = await import(${JSON.stringify(import.meta.resolve("../src/index"))});
-      const onImport = created;
-      scramble("333", { rng: Math.random });
-      console.log(JSON.stringify({ onImport, onFirstCall: created - onImport }));
-    `;
-    const { stdout, stderr } = Bun.spawnSync([process.execPath, "-e", script]);
-    expect(stderr.toString()).toBe("");
-    const { onImport, onFirstCall } = JSON.parse(stdout.toString());
+    const [onImport, afterFirstCall] = inFreshProcess(`
+      const onImport = bytes();
+      cubeKit.scramble("333", { rng: Math.random });
+      return [onImport, bytes()];
+    `) as number[];
     expect(onImport).toBe(0);
     // Shows that counting typed arrays really does notice the tables.
-    expect(onFirstCall).toBeGreaterThan(0);
+    expect(afterFirstCall).toBeGreaterThan(0);
   });
 });

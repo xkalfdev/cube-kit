@@ -12,7 +12,18 @@ import {
   vlsCases,
   wvlsCases,
 } from "../src/index";
-import { FACE_TURNS, hasRedundantTurn, seeded } from "./helpers";
+import {
+  AUF,
+  count,
+  expectFrequency,
+  expectUniform,
+  FACE_TURNS,
+  hasRedundantTurn,
+  inverse,
+  isF2lSolved,
+  seeded,
+  times,
+} from "./helpers";
 import {
   F2L_ALGORITHMS,
   ORIENTED_F2L,
@@ -28,7 +39,6 @@ import {
   type Cube,
 } from "./simulator";
 
-const AUF = ["", "U", "U2", "U'"];
 type Type = "lsll2" | "zbls" | "eols" | "wvls" | "vls";
 
 type Vector = [x: number, y: number, z: number];
@@ -102,20 +112,6 @@ const drawLastSlot = (cube: Cube) =>
     ({ piece, colour }) => isPair(piece) || colour === "U",
   );
 
-/** Whether everything below the last layer is solved, leaving out the FR slot if `slot` is false. */
-const isF2lSolved = (cube: Cube, slot = true): boolean =>
-  cube
-    .filter(({ position: [x, y, z] }) => y < 1 && (slot || x !== 1 || z !== 1))
-    .every(
-      ({ colour, position, normal }) =>
-        colour ===
-        SOLVED.find(
-          (s) =>
-            String(s.position) === String(position) &&
-            String(s.normal) === String(normal),
-        )!.colour,
-    );
-
 const isTopOriented = (cube: Cube) =>
   FACE_PLACES.U!.every((place) => colourAt(cube, ...place) === "U");
 
@@ -130,16 +126,6 @@ const pairKey = (cube: Cube): string =>
   turned(cube)
     .map((c) => fingerprint(c.filter(({ piece }) => isPair(piece))))
     .sort()[0]!;
-
-const inverse = (algorithm: string) =>
-  algorithm
-    .split(" ")
-    .reverse()
-    .map((move) =>
-      move.endsWith("'") ? move.slice(0, -1) : move.replace(/^[^2]*$/, "$&'"),
-    )
-    .join(" ")
-    .replace(/^'$/, "");
 
 /** The F2L case of each state of the pair, by the public algorithm that solves it. */
 const f2lOf = new Map(
@@ -178,21 +164,6 @@ const vlsName = (cube: Cube): string => {
   );
   return [facing.join(""), flipped.join("")].filter(Boolean).join("-");
 };
-
-const times = <T>(n: number, make: () => T): T[] =>
-  Array.from({ length: n }, make);
-
-const count = <T>(items: Iterable<T>): Map<T, number> => {
-  const counts = new Map<T, number>();
-  for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
-  return counts;
-};
-
-/** Checks that something with probability `p` happened about as often as that. */
-function expectFrequency(seen: number, samples: number, p: number) {
-  const tolerance = 4 * Math.sqrt(samples * p * (1 - p));
-  expect(Math.abs(seen - samples * p)).toBeLessThanOrEqual(tolerance);
-}
 
 /** The cube of a scramble, after checking everything that holds for all states of its type. */
 function check(type: Type, moves: string): Cube {
@@ -395,16 +366,6 @@ describe("choosing between cases", () => {
 });
 
 describe("what the case leaves open is uniform", () => {
-  /** Counts what `read` gives, and checks that all `size` outcomes come up equally. */
-  const expectUniform = (
-    cubes: Cube[],
-    size: number,
-    read: (cube: Cube) => unknown,
-  ) => {
-    const seen = count(cubes.map((cube) => String(read(cube))));
-    expect(seen.size).toBe(size);
-    for (const n of seen.values()) expectFrequency(n, cubes.length, 1 / size);
-  };
   /** Which of the U pieces is where, from the position of the pair on. */
   const order = (cube: Cube, kind: "corner" | "edge") =>
     pieces(cube, kind)
@@ -417,7 +378,7 @@ describe("what the case leaves open is uniform", () => {
       .map(({ orientation }) => orientation)
       .join("");
   const angle = (cube: Cube, piece: string) =>
-    cube.find((s) => s.piece === piece)!.position;
+    String(cube.find((s) => s.piece === piece)!.position);
 
   test("lsll2: angle, permutation and orientation of the last layer", () => {
     const rng = seeded(91);
@@ -425,11 +386,11 @@ describe("what the case leaves open is uniform", () => {
     const cubes = times(500, () =>
       apply(scramble("lsll2", { cases: ["35"], rng })),
     );
-    expectUniform(cubes, 4, (c) => angle(c, CORNER_HOME));
-    expectUniform(cubes, 24, (c) => order(c, "corner"));
-    expectUniform(cubes, 24, (c) => order(c, "edge"));
-    expectUniform(cubes, 27, (c) => twists(c, "corner"));
-    expectUniform(cubes, 8, (c) => twists(c, "edge"));
+    expectUniform(count(cubes.map((c) => angle(c, CORNER_HOME))), 4);
+    expectUniform(count(cubes.map((c) => order(c, "corner"))), 24);
+    expectUniform(count(cubes.map((c) => order(c, "edge"))), 24);
+    expectUniform(count(cubes.map((c) => twists(c, "corner"))), 27);
+    expectUniform(count(cubes.map((c) => twists(c, "edge"))), 8);
   });
 
   test("eols: corners fully random, edges permuted", () => {
@@ -437,10 +398,10 @@ describe("what the case leaves open is uniform", () => {
     const cubes = times(400, () =>
       apply(scramble("eols", { cases: ["1"], rng })),
     );
-    expectUniform(cubes, 4, (c) => angle(c, EDGE_HOME));
-    expectUniform(cubes, 24, (c) => order(c, "corner"));
-    expectUniform(cubes, 24, (c) => order(c, "edge"));
-    expectUniform(cubes, 27, (c) => twists(c, "corner"));
+    expectUniform(count(cubes.map((c) => angle(c, EDGE_HOME))), 4);
+    expectUniform(count(cubes.map((c) => order(c, "corner"))), 24);
+    expectUniform(count(cubes.map((c) => order(c, "edge"))), 24);
+    expectUniform(count(cubes.map((c) => twists(c, "corner"))), 27);
   });
 
   test("vls: angle and permutation", () => {
@@ -448,9 +409,9 @@ describe("what the case leaves open is uniform", () => {
     const cubes = times(400, () =>
       apply(scramble("vls", { cases: ["LUR-LB"], rng })),
     );
-    expectUniform(cubes, 4, (c) => angle(c, EDGE_HOME));
-    expectUniform(cubes, 24, (c) => order(c, "corner"));
-    expectUniform(cubes, 24, (c) => order(c, "edge"));
+    expectUniform(count(cubes.map((c) => angle(c, EDGE_HOME))), 4);
+    expectUniform(count(cubes.map((c) => order(c, "corner"))), 24);
+    expectUniform(count(cubes.map((c) => order(c, "edge"))), 24);
   });
 });
 

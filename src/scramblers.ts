@@ -1,5 +1,5 @@
 import { pickCase, U_TURNS, type CaseState } from "./cases";
-import { randomCube, type Constraints, type RandomPieces } from "./constraints";
+import { free, randomCube, type Constraints } from "./constraints";
 import { CLL_STATES, cllCases, COLL_STATES, collCases } from "./corner-cases";
 import {
   MAX_CROSS_LENGTH,
@@ -7,13 +7,18 @@ import {
   randomEasyCross,
   randomEasyXcross,
 } from "./cross";
+import { invertCube, multiplyCubes, SOLVED, type Cube } from "./cube";
 import {
-  equalCubes,
-  invertCube,
-  multiplyCubes,
-  SOLVED,
-  type Cube,
-} from "./cube";
+  scramble2gen,
+  scramble2genl,
+  scramble333drud,
+  scramble3genF,
+  scramble3genL,
+  scrambleHalf,
+  scrambleRoux,
+  scrambleRrU,
+} from "./move-groups";
+import { checkKeys, drawCube, type ScrambleOptions } from "./options";
 import { rotationLike, withOffset, type Draw } from "./offsets";
 import { EOLS_STATES, eolsCases, F2L_STATES, f2lCases } from "./f2l";
 import { OLL_STATES, ollCases } from "./oll";
@@ -32,44 +37,6 @@ import {
 import { FACES, generate } from "./solver";
 import { getTables } from "./tables";
 import { VLS_STATES, vlsCases, WVLS_STATES, wvlsCases } from "./vls";
-
-/** Options every scramble type accepts. */
-export interface ScrambleOptions {
-  /** Random source returning a number in [0, 1). Defaults to `crypto.getRandomValues`. */
-  rng?: Rng;
-}
-
-/**
- * Whether the cube is solved or one face turn away, which is too easy to be a scramble. This has to look at
- * the cube because the solver takes the first sequence it finds: for a U2 it can return ten moves.
- */
-const isTrivial = (cube: Cube): boolean =>
-  [SOLVED, ...getTables().moveCubes].some((easy) => equalCubes(easy, cube));
-
-/** More than any working random source needs: the most restrictive types are trivial half of the time. */
-const MAX_DRAWS = 1000;
-
-/** A cube from `draw`, drawing again while it is missing or trivial. */
-function drawCube<T extends Cube>(draw: Draw<T>, rng: Rng): T {
-  for (let i = 0; i < MAX_DRAWS; i++) {
-    const cube = draw(rng);
-    if (cube && !isTrivial(cube)) return cube;
-  }
-  throw new Error(
-    `Drew ${MAX_DRAWS} unusable cubes in a row; is rng returning random numbers?`,
-  );
-}
-
-/** Throws if a value is given under any key that isn't in `known`. */
-function checkKeys(value: object, known: readonly string[]): void {
-  const unknown = Object.entries(value).find(
-    ([key, given]) => given !== undefined && !known.includes(key),
-  );
-  if (unknown)
-    throw new Error(
-      `Unsupported option "${unknown[0]}". Supported here: ${known.join(", ")}`,
-    );
-}
 
 /** The four turns about the vertical axis, as the faces that U R F D L B become. */
 const Y_TURNS = ["URFDLB", "UFLDBR", "ULBDRF", "UBRDFL"];
@@ -191,12 +158,6 @@ const ALL_EDGES = SOLVED.edges.perm;
 const U_LAYER = [0, 1, 2, 3];
 const NON_CROSS_EDGES = [0, 1, 2, 3, 8, 9, 10, 11];
 const NON_LINE_EDGES = [0, 1, 2, 3, 4, 6, 8, 9, 10, 11];
-
-/** Random in both position and orientation. */
-const free = (pieces: readonly number[]): RandomPieces => ({
-  permute: pieces,
-  orient: pieces,
-});
 
 const EVERYTHING: Constraints = {
   corners: free(ALL_CORNERS),
@@ -499,6 +460,14 @@ export const scramblers = {
   vls: { scramble: scrambleVls, cases: vlsCases },
   easyc: { scramble: scrambleEasyc },
   easyxc: { scramble: scrambleEasyxc },
+  "2gen": { scramble: scramble2gen },
+  "2genl": { scramble: scramble2genl },
+  half: { scramble: scrambleHalf },
+  roux: { scramble: scrambleRoux },
+  "3gen_F": { scramble: scramble3genF },
+  "3gen_L": { scramble: scramble3genL },
+  RrU: { scramble: scrambleRrU },
+  "333drud": { scramble: scramble333drud },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
@@ -513,6 +482,9 @@ export type OptionsFor<T extends ScrambleType> = NonNullable<Arguments[T][0]>;
 
 /**
  * Returns a scramble in WCA notation. Applying it to a solved cube gives the practice state.
+ *
+ * `3gen_F`, `3gen_L`, `RrU` and `333drud` give a state that can be solved with the moves they are named
+ * after, but the scramble itself may use any face.
  *
  * @throws if `type` is unknown or an option is invalid.
  */

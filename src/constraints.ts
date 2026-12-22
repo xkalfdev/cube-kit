@@ -18,6 +18,12 @@ export interface RandomPieces {
   readonly orient?: readonly number[];
 }
 
+/** Random in both position and orientation. */
+export const free = (pieces: readonly number[]): RandomPieces => ({
+  permute: pieces,
+  orient: pieces,
+});
+
 export interface Constraints {
   readonly corners?: RandomPieces;
   readonly edges?: RandomPieces;

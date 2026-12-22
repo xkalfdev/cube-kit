@@ -1,12 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
-import { FACE_TURNS, hasRedundantTurn, seeded } from "./helpers";
+import {
+  cornersAreCyclic,
+  expectUniform,
+  FACE_TURNS,
+  hasRedundantTurn,
+  placed,
+  seeded,
+  tally,
+  type Placed,
+  type RandomPieces,
+} from "./helpers";
 import {
   apply,
   colourAt,
   fingerprint,
   PIECE_NAMES,
-  pieces,
   SOLVED,
   type Cube,
 } from "./simulator";
@@ -16,27 +25,8 @@ const U_EDGES = ["UR", "UF", "UL", "UB"];
 const MIDDLE_EDGES = ["FR", "FL", "BL", "BR"];
 const M_EDGES = ["UF", "UB", "DF", "DB"];
 
-type Placed = Record<string, { piece: string; orientation: number }>;
-
-/** What is in every position, by name. This looks only at where the pieces are, not at the centres. */
-const placed = (cube: Cube): Placed =>
-  Object.fromEntries(
-    (["corner", "edge"] as const).flatMap((kind) =>
-      pieces(cube, kind).map(({ piece, orientation }, i) => [
-        PIECE_NAMES[kind][i]!,
-        { piece: PIECE_NAMES[kind][piece]!, orientation },
-      ]),
-    ),
-  );
-
 const isSolved = (at: Placed, name: string) =>
   at[name]!.piece === name && at[name]!.orientation === 0;
-
-/** Pieces that take each other's places, each with this many orientations. */
-interface RandomPieces {
-  names: readonly string[];
-  orientations: number;
-}
 
 interface State {
   /** The slice that is offset, if any. */
@@ -68,11 +58,7 @@ const STATES = {
       { names: U_CORNERS, orientations: 1 },
       { names: ["UR", "UL", ...M_EDGES], orientations: 2 },
     ],
-    // The U corners may only be turned as a whole, by AUF.
-    relation: (at) => {
-      const order = U_CORNERS.map((name) => U_CORNERS.indexOf(at[name]!.piece));
-      return order.every((piece, i) => piece === (order[0]! + i) % 4);
-    },
+    relation: cornersAreCyclic,
   },
   mt3qb: {
     slice: "E",
@@ -163,19 +149,6 @@ const startingFrom = (start: Cube, cube: Cube): Cube =>
     return { ...sticker, position, normal };
   });
 
-const tally = (seen: Map<string, number>, key: string | number) =>
-  seen.set(String(key), (seen.get(String(key)) ?? 0) + 1);
-
-/** Checks that every one of `outcomes` equally likely results turned up about equally often. */
-function expectUniform(seen: Map<string, number>, outcomes: number) {
-  const total = [...seen.values()].reduce((sum, count) => sum + count, 0);
-  const p = 1 / outcomes;
-  const tolerance = 5 * Math.sqrt(total * p * (1 - p));
-  expect(seen.size).toBe(outcomes);
-  for (const count of seen.values())
-    expect(Math.abs(count - total * p)).toBeLessThanOrEqual(tolerance);
-}
-
 /** Scrambles `count` times, checking the state each time. */
 function sample(type: StepType, count: number, seed: number) {
   const rng = seeded(seed);
@@ -186,6 +159,28 @@ function sample(type: StepType, count: number, seed: number) {
     return { moves, ...state };
   });
 }
+
+/** All 24 ways to hold a cube, with the turns back: first those of neutrality `y`, then the rest of `yz`. */
+const tilts = ["", "z2", "z", "z'", "x", "x'"];
+const undoTilt = ["", "z2", "z'", "z", "x'", "x"];
+const rotations = tilts.flatMap((tilt, i) =>
+  ["", "y", "y2", "y'"].map((y, j) => ({
+    start: apply(`${tilt} ${y}`),
+    back: `${["", "y'", "y2", "y"][j]} ${undoTilt[i]}`,
+  })),
+);
+
+/** The rotations after which a cube is a state of this type, and how far its slice is offset. */
+const fittingRotations = (type: StepType, moves: string) => {
+  const cube = apply(moves);
+  const fitting = rotations.flatMap(({ start, back }, r) => {
+    const state = read(type, apply(back, startingFrom(start, cube)));
+    return state ? [{ r, offset: state.offset }] : [];
+  });
+  if (fitting.length === 0)
+    throw new Error(`${moves} is not a ${type} state on any colours`);
+  return fitting;
+};
 
 describe.each(TYPES)("scramble('%s')", (type) => {
   const { slice, random } = stateOf(type);
@@ -224,27 +219,13 @@ describe.each(TYPES)("scramble('%s')", (type) => {
   }, 60_000);
 
   test("on random colours, uses all 24 rotations equally and turns the offset with them", () => {
-    const tilts = ["", "z2", "z", "z'", "x", "x'"];
-    const undoTilt = ["", "z2", "z'", "z", "x'", "x"];
-    const rotations = tilts.flatMap((tilt, i) =>
-      ["", "y", "y2", "y'"].map((y, j) => ({
-        start: apply(`${tilt} ${y}`),
-        back: `${["", "y'", "y2", "y"][j]} ${undoTilt[i]}`,
-      })),
-    );
     const rng = seeded(31);
     const samples = 240;
     const hits = rotations.map(() => 0);
     const offsets = new Map<string, number>();
     for (let i = 0; i < samples; i++) {
       const moves = scramble(type, { rng, neutrality: "full" });
-      const cube = apply(moves);
-      const fitting = rotations.flatMap(({ start, back }, r) => {
-        const state = read(type, apply(back, startingFrom(start, cube)));
-        return state ? [{ r, offset: state.offset }] : [];
-      });
-      if (fitting.length === 0)
-        throw new Error(`${moves} is not a ${type} state on any colours`);
+      const fitting = fittingRotations(type, moves);
       // Some states look right from several sides. Sharing them out keeps the totals comparable.
       for (const { r } of fitting) hits[r]! += 1 / fitting.length;
       tally(offsets, fitting[0]!.offset);
@@ -253,6 +234,28 @@ describe.each(TYPES)("scramble('%s')", (type) => {
     expectUniform(offsets, slice ? 4 : 1);
   }, 60_000);
 });
+
+// A left block looks different after every rotation, unlike a cross or a last layer, so none can go unused.
+test.each([
+  ["y", 4],
+  ["yz", 8],
+] as const)(
+  "sbrx with '%s' uses each of its %i rotations equally",
+  (neutrality, used) => {
+    const rng = seeded(35);
+    const seen = new Map<string, number>();
+    for (let i = 0; i < used * 25; i++) {
+      const moves = scramble("sbrx", { rng, neutrality });
+      // Now and then a second block is solved by chance, on colours that needn't be allowed.
+      const allowed = fittingRotations("sbrx", moves).filter(
+        ({ r }) => r < used,
+      );
+      expect(allowed).not.toBeEmpty();
+      for (const { r } of allowed) tally(seen, r);
+    }
+    expectUniform(seen, used);
+  },
+);
 
 test("mteole leaves each middle-layer position unsolved equally often, holding any free edge", () => {
   const unsolved = new Map<string, number>();

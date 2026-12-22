@@ -2,7 +2,7 @@
 import { multiplyCubes, type Cube } from "./cube";
 
 import { randomInt, type Rng } from "./random";
-import { FACES } from "./solver";
+import { FACES, SUFFIXES } from "./solver";
 import { getTables } from "./tables";
 
 /** Draws a cube, or nothing if the draw has to be repeated. */
@@ -16,8 +16,6 @@ export interface HeldCube extends Cube {
 
 /** The faces on either side of each slice. The slice turns in the direction of the second. */
 const SLICES = { M: ["R", "L"], E: ["U", "D"] } as const;
-
-const SUFFIXES = ["", "2", "'"];
 
 /**
  * Follows a draw by 0-3 random quarter turns of a slice, centres included. Face turns can't move the centres,

@@ -8,6 +8,17 @@ export {
 } from "./f2l";
 export { ollCases, type OllCaseName } from "./oll";
 export { pllCases, type PllCase, type PllCaseName } from "./pll";
+export {
+  scramble2gen,
+  scramble2genl,
+  scramble333drud,
+  scramble3genF,
+  scramble3genL,
+  scrambleHalf,
+  scrambleRoux,
+  scrambleRrU,
+} from "./move-groups";
+export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
 export {
   scramble,
@@ -52,7 +63,6 @@ export {
   type OptionsFor,
   type PieceName,
   type PieceSelection,
-  type ScrambleOptions,
   type ScrambleType,
 } from "./scramblers";
 export {
