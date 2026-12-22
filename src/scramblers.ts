@@ -1,4 +1,10 @@
 import { randomCube, type Cube } from "./cube";
+import {
+  scramble2gen,
+  scramble2genl,
+  scrambleHalf,
+  scrambleRoux,
+} from "./move-groups";
 import { cryptoRng, type Rng } from "./random";
 import { generate } from "./solver";
 
@@ -27,6 +33,10 @@ export const scramble333 = (options: ScrambleOptions = {}): string =>
 /** Every scramble type, keyed by name. */
 export const scramblers = {
   "333": { scramble: scramble333 },
+  "2gen": { scramble: scramble2gen },
+  "2genl": { scramble: scramble2genl },
+  half: { scramble: scrambleHalf },
+  roux: { scramble: scrambleRoux },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;

@@ -17,7 +17,7 @@ import {
 } from "./cube";
 
 /** Faces are numbered U R F D L B, so opposite faces differ by 3. Move = face * 3 + quarter turns - 1. */
-const FACE_TURNS: readonly Cube[] = [
+export const FACE_TURNS: readonly Cube[] = [
   {
     corners: { perm: [3, 0, 1, 2, 4, 5, 6, 7], ori: [0, 0, 0, 0, 0, 0, 0, 0] },
     edges: {
