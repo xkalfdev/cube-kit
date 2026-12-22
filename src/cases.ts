@@ -72,13 +72,13 @@ export const STICKERS = {
   ],
 } as const;
 
-/** The colours of each U piece in the same order, as named in diagrams. */
+/** The colours of each U piece in the same order, as named in diagrams, and of DFR, which can be in U too. */
 const COLOURS = {
-  corners: ["DLF", "DFR", "DRB", "DBL"],
+  corners: ["DLF", "DFR", "DRB", "DBL", "UFL"],
   edges: ["DL", "DF", "DR", "DB"],
 } as const;
 
-/** The diagram of a cube whose last-layer pieces are all in the last layer, with every colour shown. */
+/** The diagram of a cube with only last-layer pieces or DFR in the last layer, with every colour shown. */
 export function lastLayerDiagram(cube: Cube): string {
   const diagram = new Array<string>(21).fill("D");
   for (const kind of ["corners", "edges"] as const) {
@@ -93,14 +93,15 @@ export function lastLayerDiagram(cube: Cube): string {
   return diagram.join("");
 }
 
-/** Picks one of the `allowed` cases at random, following their weights. */
+/** Picks one of the `allowed` cases, given as the named `option`, at random and following their weights. */
 export function pickCase<Name extends string>(
   rng: Rng,
   states: readonly CaseState<Name>[],
   allowed: readonly Name[],
+  option = "cases",
 ): CaseState<Name> {
   if (!Array.isArray(allowed) || allowed.length === 0)
-    throw new Error("cases must be a list of at least one case");
+    throw new Error(`${option} must be a list of at least one case`);
   const names = states.map(({ info }) => info.name);
   const unknown = allowed.filter((name) => !names.includes(name));
   if (unknown.length > 0)

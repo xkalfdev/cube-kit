@@ -28,6 +28,8 @@ scramble("333custom", {
 | `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                                                     |
 | `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights                       |
 | `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                                         |
+| `zbll`, `ttll`                                                          | `neutrality` and `cases`, as above                                                         |
+| `zbllx2`                                                                | `neutrality`, `cases` for the U layer and `bottomCases` for the D layer                    |
 | `easyc`, `easyxc`                                                       | `length` (required) and `neutrality`                                                       |
 | `2gen`, `2genl`, `half`, `roux`                                         | none; the scramble uses only the moves of the group                                        |
 | `3gen_F`, `3gen_L`, `RrU`, `333drud`                                    | none; the state is solvable with the moves of the group, but the scramble may use any face |
@@ -44,6 +46,8 @@ also have arrows. They are in `scramblers.oll.cases` and `scramblers.pll.cases` 
 - The corners of `adjacent`, `diagonal` and `solved` are already oriented.
 
 Number 1 is always the case that can be solved with only R and U. Algorithm sheets number the cases of a group in different ways, so go by the diagram when comparing.
+
+`zbllCases` and `ttllCases` do the same for ZBLL and TTLL. ZBLL cases are named after how the corners are twisted, with a number: `Sune`, `Anti-Sune`, `Pi`, `U`, `T` and `L` go from 1 to 72 and `H` from 1 to 40, as in `Sune 12`. Those with oriented corners have their PLL names. TTLL cases are `1` to `72`. The numbers are specific to this package; `ZbllCaseName` and `TtllCaseName` describe how they are assigned. In TTLL diagrams, the corner with a `U` sticker on top is the one that belongs in the slot below it, and the last-layer corner that isn't shown is in that slot.
 
 The last-slot types have cases too:
 

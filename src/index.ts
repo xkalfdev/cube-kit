@@ -20,6 +20,8 @@ export {
 } from "./move-groups";
 export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
+export { ttllCases, type TtllCaseName } from "./ttll";
+export { zbllCases, type ZbllCaseName } from "./zbll";
 export {
   scramble,
   scramble2gll,
@@ -54,6 +56,9 @@ export {
   scrambleVls,
   scrambleWvls,
   scrambleZbls,
+  scrambleTtll,
+  scrambleZbll,
+  scrambleZbllx2,
   scrambleZzll,
   type CaseOptions,
   type CustomOptions,
@@ -64,6 +69,7 @@ export {
   type PieceName,
   type PieceSelection,
   type ScrambleType,
+  type Zbllx2Options,
 } from "./scramblers";
 export {
   vlsCases,

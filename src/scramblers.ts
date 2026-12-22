@@ -36,6 +36,8 @@ import {
 } from "./roux-mehta";
 import { FACES, generate } from "./solver";
 import { getTables } from "./tables";
+import { TTLL_STATES, ttllCases } from "./ttll";
+import { turnOver, ZBLL_STATES, zbllCases, type ZbllCaseName } from "./zbll";
 import { VLS_STATES, vlsCases, WVLS_STATES, wvlsCases } from "./vls";
 
 /** The four turns about the vertical axis, as the faces that U R F D L B become. */
@@ -426,6 +428,37 @@ export const scrambleEasyxc = easyScrambler(
   randomEasyXcross,
 );
 
+/** `zbll`: last-layer edges oriented, the rest of the last layer follows the case, up to AUF. */
+export const scrambleZbll = caseScrambler(ZBLL_STATES, {}, "solved");
+
+export interface Zbllx2Options extends CaseOptions<ZbllCaseName> {
+  /** The cases to choose from for the D layer. Has the same default as `cases`, which is for the U layer. */
+  bottomCases?: readonly ZbllCaseName[];
+}
+
+/** `zbllx2`: independent ZBLL cases on U and D, each up to AUF, with the middle layer solved. */
+export function scrambleZbllx2(options: Zbllx2Options = {}): string {
+  checkKeys(options, ["rng", "neutrality", "cases", "bottomCases"]);
+  const byDefault = zbllCases
+    .map(({ name }) => name)
+    .filter((name) => name !== "solved");
+  const { cases = byDefault, bottomCases = byDefault, ...rest } = options;
+  const { rng = cryptoRng } = rest;
+  // Outside the draw, as in `caseScrambler`.
+  const top = pickCase(rng, ZBLL_STATES, cases).cube;
+  const bottom = pickCase(rng, ZBLL_STATES, bottomCases, "bottomCases").cube;
+  const fromAnyAngle = (r: Rng, cube: Cube) =>
+    [U_TURNS[randomInt(r, 4)]!, cube, U_TURNS[randomInt(r, 4)]!].reduce(
+      multiplyCubes,
+    );
+  return neutralScrambler((r) =>
+    multiplyCubes(fromAnyAngle(r, top), turnOver(fromAnyAngle(r, bottom))),
+  )(rest);
+}
+
+/** `ttll`: everything oriented, DFR in the U layer and a U corner in its slot, permuted by the case. */
+export const scrambleTtll = caseScrambler(TTLL_STATES);
+
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
   "333": { scramble: scramble333 },
@@ -468,6 +501,9 @@ export const scramblers = {
   "3gen_L": { scramble: scramble3genL },
   RrU: { scramble: scrambleRrU },
   "333drud": { scramble: scramble333drud },
+  zbll: { scramble: scrambleZbll, cases: zbllCases },
+  zbllx2: { scramble: scrambleZbllx2, cases: zbllCases },
+  ttll: { scramble: scrambleTtll, cases: ttllCases },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
