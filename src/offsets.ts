@@ -1,9 +1,14 @@
 /** Practice states whose centres are turned relative to the solved pieces. */
 import { multiplyCubes, type Cube } from "./cube";
-
 import { randomInt, type Rng } from "./random";
-import { FACES, SUFFIXES } from "./solver";
-import { getTables } from "./tables";
+import {
+  faceOf,
+  FACES,
+  inverseMove,
+  MOVE_CUBES,
+  MOVE_NAMES,
+  moveOf,
+} from "./turns";
 
 /** Draws a cube, or nothing if the draw has to be repeated. */
 export type Draw<T extends Cube = HeldCube> = (rng: Rng) => T | undefined;
@@ -27,20 +32,22 @@ export const withOffset =
     const cube = draw(rng);
     const quarterTurns = randomInt(rng, 4);
     if (!cube || quarterTurns === 0) return cube;
-    const { moveCubes } = getTables();
-    const [opposite, face] = SLICES[slice];
-    const forward = moveCubes[FACES.indexOf(opposite) * 3 + quarterTurns - 1]!;
-    const backward = moveCubes[FACES.indexOf(face) * 3 + 3 - quarterTurns]!;
+    const [opposite, like] = SLICES[slice].map((face) =>
+      moveOf(FACES.indexOf(face), quarterTurns),
+    ) as [number, number];
     return {
-      ...multiplyCubes(multiplyCubes(cube, forward), backward),
-      rotateLike: face + SUFFIXES[quarterTurns - 1],
+      ...[cube, MOVE_CUBES[opposite]!, MOVE_CUBES[inverseMove(like)]!].reduce(
+        multiplyCubes,
+      ),
+      rotateLike: MOVE_NAMES[like],
     };
   };
 
 /** The rotation of the whole cube that turns like the given face turn: `R` gives `x` and `L` gives `x'`. */
 export function rotationLike(move: string): string {
-  const face = FACES.indexOf(move.charAt(0));
-  const suffix = move.slice(1);
-  const reversed = suffix === "" ? "'" : suffix === "'" ? "" : suffix;
-  return "yxz".charAt(face % 3) + (face < 3 ? suffix : reversed);
+  const number = MOVE_NAMES.indexOf(move);
+  const face = faceOf(number);
+  // Seen from the other side, clockwise is anticlockwise.
+  const like = face < 3 ? number : inverseMove(number);
+  return "yxz".charAt(face % 3) + MOVE_NAMES[like]!.slice(1);
 }

@@ -1,6 +1,7 @@
 /** The Winter Variation and Valk Last Slot cases: a joined pair above its slot, and how the last layer is oriented. */
-import { solvedBy, STICKERS, type Case, type CaseState } from "./cases";
+import { STICKERS, type Case, type CaseState } from "./cases";
 import type { Cube } from "./cube";
+import { solvedBy } from "./turns";
 
 /** The pair joined at UF and UFL, where `R U' R'` puts it in the slot. No edge is flipped. */
 const JOINED = solvedBy("R U' R'");

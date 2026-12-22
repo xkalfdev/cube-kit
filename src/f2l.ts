@@ -1,6 +1,7 @@
 /** The cases of the last F2L pair, in the FR slot, derived from the algorithms that solve them. */
-import { solvedBy, type Case, type CaseState } from "./cases";
+import { type Case, type CaseState } from "./cases";
 import { SOLVED, type Cube } from "./cube";
+import { solvedBy } from "./turns";
 
 /**
  * An algorithm that solves each case, written in face turns. Numbers and angles are those of the public list at

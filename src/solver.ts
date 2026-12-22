@@ -15,14 +15,19 @@ import {
   PHASE2_SYMMETRY_BITS,
   pruningIndex,
 } from "./tables";
+import {
+  faceOf,
+  inverseMove,
+  isRedundant,
+  MOVE_CUBES,
+  MOVE_NAMES,
+  moveOf,
+  quarterTurnsOf,
+} from "./turns";
 
 const MAX_LENGTH = 21;
 /** Longer second phases are common but slow to find; another first phase is a better bet. */
 const MAX_PHASE2_LENGTH = 10;
-
-export const FACES = "URFDLB";
-/** What follows the face for 1 to 3 quarter turns. */
-export const SUFFIXES = ["", "2", "'"];
 
 export type Axis = "UD" | "RL" | "FB";
 const AXES: readonly Axis[] = ["UD", "RL", "FB"];
@@ -44,10 +49,6 @@ const DIAGONAL: Cube = {
 };
 /** The face that each face of a cube conjugated by `DIAGONAL` corresponds to on the original. */
 const DIAGONAL_FACES = [2, 0, 1, 5, 3, 4];
-
-/** Turning `face` straight after `last` repeats it, or is the redundant order of two opposite faces. */
-const isRedundant = (face: number, last: number) =>
-  face === last || face === last - 3;
 
 /**
  * Finds face turns, at most 21, that take a solved cube to `target`: the inverse of a solution.
@@ -88,19 +89,15 @@ export function generate(
 
   /** The path as moves on the original cube, or undefined if it breaks a restriction. */
   function finish(): string[] | undefined {
-    const moves = path.map((move) => ({
-      face: view.faces[Math.floor(move / 3)]!,
-      turns: move % 3,
-    }));
-    const ordered = view.reversed
-      ? moves.reverse().map(({ face, turns }) => ({ face, turns: 2 - turns }))
-      : moves;
-    const axisOf = (move?: { face: number }) => move && AXES[move.face % 3];
+    const moves = path.map((move) =>
+      moveOf(view.faces[faceOf(move)]!, quarterTurnsOf(move)),
+    );
+    const ordered = view.reversed ? moves.reverse().map(inverseMove) : moves;
+    const axisOf = (move?: number) =>
+      move === undefined ? undefined : AXES[faceOf(move) % 3];
     if (avoidFirst && axisOf(ordered[0]) === avoidFirst) return undefined;
     if (avoidLast && axisOf(ordered.at(-1)) === avoidLast) return undefined;
-    return ordered.map(
-      ({ face, turns }) => FACES.charAt(face) + SUFFIXES[turns],
-    );
+    return ordered.map((move) => MOVE_NAMES[move]!);
   }
 
   function phase1Distance(twist: number, flip: number, slice: number): number {
@@ -178,7 +175,8 @@ export function generate(
     if (left === 0) return startPhase2(lastFace);
     for (let face = 0; face < 6; face++) {
       if (isRedundant(face, lastFace)) continue;
-      for (let move = face * 3; move < face * 3 + 3; move++) {
+      const first = moveOf(face, 1);
+      for (let move = first; move < first + 3; move++) {
         const nextTwist = t.twist.moves[twist * PHASE1_MOVE_COUNT + move]!;
         const nextFlip = t.flip.moves[flip * PHASE1_MOVE_COUNT + move]!;
         const nextSlice = t.slice.moves[slice * PHASE1_MOVE_COUNT + move]!;
@@ -202,7 +200,7 @@ export function generate(
     for (; cubesKept < path.length; cubesKept++)
       cubes[cubesKept] = multiplyCubes(
         cubes[cubesKept - 1] ?? view.cube,
-        t.moveCubes[path[cubesKept]!]!,
+        MOVE_CUBES[path[cubesKept]!]!,
       );
     const cube = cubes[path.length - 1] ?? view.cube;
     const corners = t.cornerPerm.index(cube.corners);
@@ -225,7 +223,7 @@ export function generate(
     if (corners === 0 && edges === 0 && slice === 0) return finish();
     for (let m = 0; m < PHASE2_MOVE_COUNT; m++) {
       const move = PHASE2_MOVES[m]!;
-      const face = Math.floor(move / 3);
+      const face = faceOf(move);
       if (isRedundant(face, lastFace)) continue;
       const nextCorners = t.cornerPermMoves[corners * PHASE2_MOVE_COUNT + m]!;
       const nextEdges = t.edgePermMoves[edges * PHASE2_MOVE_COUNT + m]!;

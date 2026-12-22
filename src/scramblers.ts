@@ -1,4 +1,4 @@
-import { pickCase, U_TURNS, type CaseState } from "./cases";
+import { pickCase, type CaseState } from "./cases";
 import { free, randomCube, type Constraints } from "./constraints";
 import { CLL_STATES, cllCases, COLL_STATES, collCases } from "./corner-cases";
 import {
@@ -7,7 +7,7 @@ import {
   randomEasyCross,
   randomEasyXcross,
 } from "./cross";
-import { invertCube, multiplyCubes, SOLVED, type Cube } from "./cube";
+import { multiplyCubes, SOLVED, type Cube } from "./cube";
 import {
   scramble2gen,
   scramble2genl,
@@ -34,9 +34,9 @@ import {
   drawMttdr,
   drawSbrx,
 } from "./roux-mehta";
-import { FACES, generate } from "./solver";
-import { getTables } from "./tables";
+import { generate } from "./solver";
 import { TTLL_STATES, ttllCases } from "./ttll";
+import { FACES, solvedBy, U_TURNS } from "./turns";
 import { turnOver, ZBLL_STATES, zbllCases, type ZbllCaseName } from "./zbll";
 import { VLS_STATES, vlsCases, WVLS_STATES, wvlsCases } from "./vls";
 
@@ -180,17 +180,14 @@ export function scramble333fm(options: ScrambleOptions = {}): string {
   checkKeys(options, ["rng"]);
   const { rng = cryptoRng } = options;
   const cube = drawCube((r) => randomCube(r, EVERYTHING), rng);
-  // R', U' and F, by their move numbers.
-  const padding = [5, 2, 6]
-    .map((move) => getTables().moveCubes[move]!)
-    .reduce((a, b) => multiplyCubes(a, b));
-  const undo = invertCube(padding);
+  const padding = "R' U' F";
+  const undo = solvedBy(padding);
   const middle = generate(multiplyCubes(multiplyCubes(undo, cube), undo), {
     // Not only F and R themselves: in F B F' the outer turns would cancel too.
     avoidFirst: "FB",
     avoidLast: "RL",
   });
-  return ["R' U' F", ...middle, "R' U' F"].join(" ");
+  return [padding, ...middle, padding].join(" ");
 }
 
 const CORNER_NAMES = [

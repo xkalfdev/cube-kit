@@ -11,7 +11,7 @@ import {
 import { checkKeys, drawCube, redraw, type ScrambleOptions } from "./options";
 import { cryptoRng, type Rng } from "./random";
 import { generate } from "./solver";
-import { FACE_TURNS } from "./tables";
+import { cubeAfter, FACES } from "./turns";
 
 /** A range of points. */
 type Block = readonly [start: number, end: number];
@@ -68,9 +68,10 @@ const SOLVED_CENTRES = [0, 1, 2, 3, 4, 5];
 
 /** One clockwise quarter turn of everything a scramble or a group's generators may turn. */
 function quarterTurns() {
-  const [U, R, F, D, L, B] = FACE_TURNS.map(({ corners, edges }) =>
-    pointsOf(corners, edges, SOLVED_CENTRES),
-  );
+  const [U, R, F, D, L, B] = [...FACES].map((face) => {
+    const { corners, edges } = cubeAfter(face);
+    return pointsOf(corners, edges, SOLVED_CENTRES);
+  });
   // The slice between L and R, turning like L: up goes to front, front to down.
   const M = pointsOf(
     SOLVED.corners,

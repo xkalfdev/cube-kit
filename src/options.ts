@@ -2,7 +2,7 @@
 import { equalCubes, SOLVED, type Cube } from "./cube";
 import type { Draw } from "./offsets";
 import type { Rng } from "./random";
-import { getTables } from "./tables";
+import { MOVE_CUBES } from "./turns";
 
 /** Options every scramble type accepts. */
 export interface ScrambleOptions {
@@ -45,7 +45,7 @@ export function redraw<T>(draw: (rng: Rng) => T | undefined, rng: Rng): T {
  * the cube because the solver takes the first sequence it finds: for a U2 it can return ten moves.
  */
 const isTrivial = (cube: Cube): boolean =>
-  [SOLVED, ...getTables().moveCubes].some((easy) => equalCubes(easy, cube));
+  [SOLVED, ...MOVE_CUBES].some((easy) => equalCubes(easy, cube));
 
 /** A cube from `draw`, drawing again while it is missing or trivial. */
 export const drawCube = <T extends Cube>(draw: Draw<T>, rng: Rng): T =>

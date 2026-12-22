@@ -15,52 +15,7 @@ import {
   type Cube,
   type Orbit,
 } from "./cube";
-
-/** Faces are numbered U R F D L B, so opposite faces differ by 3. Move = face * 3 + quarter turns - 1. */
-export const FACE_TURNS: readonly Cube[] = [
-  {
-    corners: { perm: [3, 0, 1, 2, 4, 5, 6, 7], ori: [0, 0, 0, 0, 0, 0, 0, 0] },
-    edges: {
-      perm: [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11],
-      ori: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    },
-  },
-  {
-    corners: { perm: [4, 1, 2, 0, 7, 5, 6, 3], ori: [2, 0, 0, 1, 1, 0, 0, 2] },
-    edges: {
-      perm: [8, 1, 2, 3, 11, 5, 6, 7, 4, 9, 10, 0],
-      ori: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    },
-  },
-  {
-    corners: { perm: [1, 5, 2, 3, 0, 4, 6, 7], ori: [1, 2, 0, 0, 2, 1, 0, 0] },
-    edges: {
-      perm: [0, 9, 2, 3, 4, 8, 6, 7, 1, 5, 10, 11],
-      ori: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0],
-    },
-  },
-  {
-    corners: { perm: [0, 1, 2, 3, 5, 6, 7, 4], ori: [0, 0, 0, 0, 0, 0, 0, 0] },
-    edges: {
-      perm: [0, 1, 2, 3, 5, 6, 7, 4, 8, 9, 10, 11],
-      ori: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    },
-  },
-  {
-    corners: { perm: [0, 2, 6, 3, 4, 1, 5, 7], ori: [0, 1, 2, 0, 0, 2, 1, 0] },
-    edges: {
-      perm: [0, 1, 10, 3, 4, 5, 9, 7, 8, 2, 6, 11],
-      ori: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    },
-  },
-  {
-    corners: { perm: [0, 1, 3, 7, 4, 5, 2, 6], ori: [0, 0, 1, 2, 0, 0, 2, 1] },
-    edges: {
-      perm: [0, 1, 2, 11, 4, 5, 6, 10, 8, 9, 3, 7],
-      ori: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1],
-    },
-  },
-];
+import { MOVE_COUNT, MOVE_CUBES, quarterTurnsOf } from "./turns";
 
 /** The phase 2 moves, which keep the cube inside <U, D, R2, L2, F2, B2>. */
 export const PHASE2_MOVES: readonly number[] = [
@@ -68,7 +23,7 @@ export const PHASE2_MOVES: readonly number[] = [
 ];
 
 /** Row length of the phase 1 move tables, which cover every move. */
-export const PHASE1_MOVE_COUNT = FACE_TURNS.length * 3;
+export const PHASE1_MOVE_COUNT = MOVE_COUNT;
 /** Row length of the phase 2 move tables, which cover `PHASE2_MOVES`. */
 export const PHASE2_MOVE_COUNT = PHASE2_MOVES.length;
 
@@ -275,31 +230,22 @@ function cornerLocationAndParityCoordinate(): Coordinate {
   };
 }
 
-/** All 18 face turns as cubes. */
-function buildMoveCubes(): Cube[] {
-  return FACE_TURNS.flatMap((turn) => {
-    const half = multiplyCubes(turn, turn);
-    return [turn, half, multiplyCubes(half, turn)];
-  });
-}
-
 /** `table[index * moves.length + m]` is the coordinate after `moves[m]`. */
 function buildMoveTable(
   coordinate: Coordinate,
   moves: readonly number[],
-  moveCubes: readonly Cube[],
 ): Uint16Array {
   const { kind, size } = coordinate;
   const table = new Uint16Array(size * moves.length);
   const continuesTurn = (move: number, m: number) =>
-    move % 3 > 0 && moves[m - 1] === move - 1;
+    quarterTurnsOf(move) > 1 && moves[m - 1] === move - 1;
   for (let i = 0; i < size; i++) {
     const orbit = coordinate.example(i);
     moves.forEach((move, m) => {
       if (continuesTurn(move, m)) return;
       const turned = multiply(
         orbit,
-        moveCubes[move]![kind],
+        MOVE_CUBES[move]![kind],
         ORIENTATIONS[kind],
       );
       table[i * moves.length + m] = coordinate.index(turned);
@@ -308,7 +254,7 @@ function buildMoveTable(
   // Repeating a quarter turn is a table lookup, which is much cheaper than turning a cube.
   moves.forEach((move, m) => {
     if (!continuesTurn(move, m)) return;
-    const quarter = m - (move % 3);
+    const quarter = m - quarterTurnsOf(move) + 1;
     for (let row = 0; row < table.length; row += moves.length) {
       table[row + m] = table[table[row + m - 1]! * moves.length + quarter]!;
     }
@@ -433,13 +379,12 @@ function buildPruningTable(
 }
 
 function buildTables() {
-  const moveCubes = buildMoveCubes();
   const symmetries = buildSymmetries();
   const flipSafeSymmetries = symmetries.slice(0, 1 << PHASE1_SYMMETRY_BITS);
 
   const phase1 = (coordinate: Coordinate) => ({
     ...coordinate,
-    moves: buildMoveTable(coordinate, [...moveCubes.keys()], moveCubes),
+    moves: buildMoveTable(coordinate, [...MOVE_CUBES.keys()]),
     conjugates: buildConjugateTable(coordinate, flipSafeSymmetries),
   });
   const twist = phase1(orientationCoordinate("corners"));
@@ -449,7 +394,7 @@ function buildTables() {
   const flipClasses = buildClasses(flip, flipSafeSymmetries);
 
   const phase2Moves = (coordinate: Coordinate) =>
-    buildMoveTable(coordinate, PHASE2_MOVES, moveCubes);
+    buildMoveTable(coordinate, PHASE2_MOVES);
   const cornerPerm = permutationCoordinate("corners", 0, 8);
   const edgePerm = permutationCoordinate("edges", 0, 8);
   const slicePerm = permutationCoordinate("edges", 8, 4);
@@ -463,7 +408,6 @@ function buildTables() {
   const edgePermClasses = buildClasses(edgePerm, symmetries);
 
   return {
-    moveCubes,
     twist,
     flip,
     slice,

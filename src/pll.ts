@@ -2,11 +2,11 @@
 import {
   countViews,
   lastLayerDiagram,
-  solvedBy,
   type Case,
   type CaseState,
 } from "./cases";
 import { SOLVED, type Cube } from "./cube";
+import { solvedBy } from "./turns";
 
 /**
  * An algorithm that solves each case, written in face turns. Each ends with the U turn that makes the arrows

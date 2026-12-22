@@ -8,7 +8,7 @@ import {
   type Orbit,
 } from "./cube";
 import { randomInt, type Rng } from "./random";
-import { getTables } from "./tables";
+import { U_TURNS } from "./turns";
 
 /** The random pieces of one kind, numbered as in `Orbit`. */
 export interface RandomPieces {
@@ -93,8 +93,5 @@ export function randomCube(
     edges: orient(rng, edgePerm, flipped, ORIENTATIONS.edges),
   };
   const cube = multiplyCubes(random, start);
-  const quarterTurns = auf ? randomInt(rng, 4) : 0;
-  return quarterTurns === 0
-    ? cube
-    : multiplyCubes(cube, getTables().moveCubes[quarterTurns - 1]!);
+  return auf ? multiplyCubes(cube, U_TURNS[randomInt(rng, 4)]!) : cube;
 }

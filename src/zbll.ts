@@ -1,9 +1,10 @@
 /** The last-layer cases with oriented edges, found by going through every arrangement. */
 import { arrangements, type UpTo40, type UpTo72 } from "./arrangements";
-import { lastLayerDiagram, U_TURNS, type Case, type CaseState } from "./cases";
+import { lastLayerDiagram, type Case, type CaseState } from "./cases";
 import { multiplyCubes, SOLVED, type Cube } from "./cube";
 import { OLL_STATES, type OllCaseName } from "./oll";
 import { PLL_STATES, type PllCaseName } from "./pll";
+import { U_TURNS } from "./turns";
 
 /** The sets of cases by how the corners are twisted, with the OLL case that twists them so. */
 const SETS = [

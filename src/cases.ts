@@ -1,8 +1,7 @@
 /** What the scramble types with selectable cases share: case data, weighted selection and diagrams. */
-import { multiplyCubes, SOLVED, type Cube } from "./cube";
+import { multiplyCubes, type Cube } from "./cube";
 import { randomInt, type Rng } from "./random";
-import { FACES } from "./solver";
-import { FACE_TURNS } from "./tables";
+import { U_TURNS } from "./turns";
 
 /** One case of a scramble type, as plain data for case pickers. */
 export interface Case<Name extends string = string> {
@@ -26,24 +25,6 @@ export interface Case<Name extends string = string> {
 export interface CaseState<Name extends string> {
   readonly info: Case<Name>;
   readonly cube: Cube;
-}
-
-/** A solved cube with U turned by 0 to 3 quarter turns. */
-export const U_TURNS: readonly Cube[] = [1, 2, 3].reduce(
-  (turns) => [...turns, multiplyCubes(turns.at(-1)!, FACE_TURNS[0]!)],
-  [SOLVED],
-);
-
-/** The cube that `algorithm`, made of face turns, solves. */
-export function solvedBy(algorithm: string): Cube {
-  let cube = SOLVED;
-  for (const move of algorithm.split(" ").reverse()) {
-    const turn = FACE_TURNS[FACES.indexOf(move.charAt(0))]!;
-    // The inverse of each move: three quarter turns for a clockwise one.
-    const quarterTurns = { "": 3, "2": 2, "'": 1 }[move.slice(1)]!;
-    for (let i = 0; i < quarterTurns; i++) cube = multiplyCubes(cube, turn);
-  }
-  return cube;
 }
 
 /** Counts the different diagrams that `draw` gives when U is turned before and after `cube`. */

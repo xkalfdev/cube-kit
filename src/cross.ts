@@ -2,7 +2,7 @@
 import { randomCube } from "./constraints";
 import { ORIENTATIONS, SOLVED, type Cube, type Orbit } from "./cube";
 import { randomInt, type Rng } from "./random";
-import { getTables } from "./tables";
+import { faceOf, isRedundant, MOVE_COUNT, MOVE_CUBES } from "./turns";
 
 /** No cross needs more moves than this, and some need as many. */
 export const MAX_CROSS_LENGTH = 8;
@@ -16,13 +16,12 @@ type Kind = keyof Cube;
  * both have 24. Several pieces are numbered together by reading their places as digits.
  */
 const PLACES = 24;
-const MOVE_COUNT = 18;
 
 /** `table[place * MOVE_COUNT + move]` is where the move takes the piece at `place`. */
 function buildPlaceMoves(kind: Kind): Uint8Array {
   const orientations = ORIENTATIONS[kind];
   const table = new Uint8Array(PLACES * MOVE_COUNT);
-  getTables().moveCubes.forEach((cube, move) => {
+  MOVE_CUBES.forEach((cube, move) => {
     const { perm, ori } = cube[kind];
     perm.forEach((from, to) => {
       for (let o = 0; o < orientations; o++)
@@ -162,9 +161,8 @@ function hasEasyXcross(cube: Cube, length: number): boolean {
     if (crossDistance > left || pairDistance > left) return false;
     if (crossDistance === 0 && pairDistance === 0) return true;
     for (let move = 0; move < MOVE_COUNT; move++) {
-      const face = Math.floor(move / 3);
-      // Neither the same face again, nor opposite faces in both orders.
-      if (face === lastFace || face === lastFace - 3) continue;
+      const face = faceOf(move);
+      if (isRedundant(face, lastFace)) continue;
       if (
         search(
           pair,
