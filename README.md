@@ -2,7 +2,7 @@
 
 Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 56 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
 
-It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the scrambled cubes as SVG.
+It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions. It can also [draw](#images) the scrambled puzzles as SVG.
 
 ## Install
 
@@ -285,22 +285,57 @@ import { drawScramble, scramble } from "@xkalfdev/cube-kit";
 
 const moves = scramble("pll", { cases: ["T"] });
 const svg = drawScramble("pll", moves);
+// Yellow on top and green in front.
 const yellowOnTop = drawScramble("pll", moves, {
   colours: { U: "yellow", D: "white", R: "orange", L: "red" },
 });
+const in3d = drawScramble("pll", moves, { view: "3d" });
 ```
 
-So far, it draws the cubes: `222`, all [3x3x3 types](#3x3x3), `444`, `555`, `666`, `777` and the blindfolded types. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
+It draws every scramble type. The type only decides which puzzle to draw, so `"333"` and `"pll"` give the same image for the same moves.
 
-- **What you see** is a net with every sticker: L, F, R and B in a row, with U above F and D below it. The cube is held as after the scramble, including any rotation at the end.
-- **Moves** can come from anywhere, as long as they are in WCA notation: face turns, wide moves that leave at least one layer in place, such as `Rw` or `3Rw`, and the rotations `x`, `y` and `z`. The 3x3x3 also has the slice `M`, which turns like L. Any white space separates them, and no moves at all give the solved cube. Anything else throws an error that names the move, so you never get an image of another state. That includes lowercase wide moves such as `r`.
+- **Moves** can come from anywhere, as long as they are in the notation of [that puzzle](#other-puzzles). Any white space separates them, so a Megaminx scramble can be in rows, and no moves at all give the solved puzzle. A move that is unknown, or a `/` that the Square-1 blocks, throws an error that names it, so you never get an image of another state.
+- **Cubes** take face turns, wide moves that leave at least one layer in place, such as `Rw` or `3Rw`, and the rotations `x`, `y` and `z`. The 3x3x3 also has the slice `M`, which turns like L. Lowercase wide moves such as `r` are not accepted.
 - **Size:** the image has a `viewBox` but no width or height, so it fills the space it gets. Set its size with CSS.
-- **`view`**: `"net"`, which is also the default.
-- **`colours`**: other colours for some or all faces, named after the face that has them on a solved cube. Any CSS colour works. The text is escaped, so it can't add markup to your page. The defaults are those of official scramble images:
+- **`view`**: `"net"`, the default, shows every sticker, as in the table below. `"3d"` shows the puzzle from the front right and above, always from the same angle. The Square-1 and the Clock have no 3D view.
+- **`colours`**: other colours for some or all faces, named after the face that has them on a solved puzzle. Any CSS colour works. The text is escaped, so it can't add markup to your page.
 
-| Face | `U`       | `R`       | `F`       | `D`       | `L`       | `B`       |
-| ---- | --------- | --------- | --------- | --------- | --------- | --------- |
-|      | `#ffffff` | `#ff0000` | `#00ff00` | `#ffff00` | `#ff8000` | `#0000ff` |
+The puzzle is drawn as it is held after the scramble, including any rotation at the end:
+
+| Puzzle   | The net                                                                                                                                                | Names of the colours                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Cubes    | L, F, R and B in a row, with U above F and D below it                                                                                                  | `U`, `R`, `F`, `D`, `L`, `B`                                                          |
+| Skewb    | As a cube, with F on the front left and R on the front right                                                                                           | As for cubes                                                                          |
+| Pyraminx | F in the middle, with L and R (the faces on the left and right) next to it and D below it                                                              | `F`, `R`, `L`, `D`                                                                    |
+| Megaminx | U and the faces around it, with F below it; then D and those around it, with B below it                                                                | `U`, `F`, `R`, `BR`, `BL`, `L`, `D`, `DR`, `DBR`, `B`, `DBL`, `DL`                    |
+| Square-1 | The top with its front side at the bottom, and below it the front of the middle layer; then the bottom, seen from below with its front side at the top | As for cubes                                                                          |
+| Clock    | The side in front, with its pins down; then the back, as seen from there                                                                               | `front`, `frontDial`, `frontHand`, `back`, `backDial`, `backHand`, `pinUp`, `pinDown` |
+
+In 3D, you see U, F and R of a cube or Skewb, F and R of a Pyraminx, and U, F, R, BR, DR and DBR of a Megaminx.
+
+The names of a Clock's colours say which side was in front before the scramble. The dot at each dial marks 12 o'clock.
+
+These are the default colours. Those of the faces are the ones of official scramble images:
+
+- **Cubes and Skewb:** `U` `#ffffff`, `R` `#ff0000`, `F` `#00ff00`, `D` `#ffff00`, `L` `#ff8000`, `B` `#0000ff`
+- **Pyraminx:** `F` `#00ff00`, `R` `#0000ff`, `L` `#ff0000`, `D` `#ffff00`
+- **Megaminx:** `U` `#ffffff`, `F` `#006600`, `R` `#dd0000`, `BR` `#0000b3`, `BL` `#ffcc00`, `L` `#8a1aff`, `D` `#999999`, `DR` `#ffffb3`, `DBR` `#ff99ff`, `B` `#71e600`, `DBL` `#ff8433`, `DL` `#88ddff`
+- **Square-1:** `U` `#ffff00`, `R` `#00ff00`, `F` `#ff0000`, `D` `#ffffff`, `L` `#0000ff`, `B` `#ff8000`
+- **Clock:** `front`, `frontHand` and `backDial` `#113366`; `back`, `backHand` and `frontDial` `#ccddee`; `pinUp` `#ffcc44`; `pinDown` `#446699`
+
+To show an image on a page, add it to an element. That is safe with a scramble or colours from your users too:
+
+```js
+document.querySelector("#scramble").innerHTML = drawScramble("333", moves);
+```
+
+To save one as a file, in Node:
+
+```js
+import { writeFile } from "node:fs/promises";
+
+await writeFile("scramble.svg", drawScramble("333", moves));
+```
 
 Drawing takes a few milliseconds and doesn't need the tables [below](#the-first-call). To draw a case instead of a scramble, see [Diagrams](#diagrams).
 

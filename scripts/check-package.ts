@@ -9,7 +9,7 @@ const project = await mkdtemp(join(tmpdir(), "cube-kit-"));
 
 /** Uses every type, in plain JavaScript so that any runtime can run it. */
 const EVERY_TYPE = `
-import { scramble, scramblers } from "@xkalfdev/cube-kit";
+import { drawScramble, scramble, scramblers } from "@xkalfdev/cube-kit";
 const required = {
   easyc: { length: 4 },
   easyxc: { length: 6 },
@@ -19,6 +19,8 @@ for (const type of Object.keys(scramblers)) {
   const moves = scramble(type, required[type]);
   if (!/^\\S+( \\S+)+$/.test(moves))
     throw new Error(type + " gave " + JSON.stringify(moves));
+  if (!/^<svg .*<\\/svg>$/.test(drawScramble(type, moves)))
+    throw new Error("No image of " + type);
 }
 `;
 
@@ -39,8 +41,12 @@ scramble("coll", { cases: ["Sune 12"] });
 // @ts-expect-error length is required
 scramble("easyc");
 export const svg: string = drawScramble("333", "R U", { view: "net", colours: { U: "red" } });
-// @ts-expect-error a type without a drawing
-drawScramble("clock", "UR3+");
+drawScramble("clock", "UR3+", { colours: { pinUp: "red" } });
+drawScramble("minx", "R++", { view: "3d" });
+// @ts-expect-error a view that the puzzle doesn't have
+drawScramble("clock", "UR3+", { view: "3d" });
+// @ts-expect-error a colour of another puzzle
+drawScramble("clock", "UR3+", { colours: { U: "red" } });
 // @ts-expect-error unknown colour name
 drawScramble("333", "R", { colours: { X: "red" } });
 `;
@@ -68,6 +74,20 @@ try {
   await Bun.write(join(project, "every-type.js"), EVERY_TYPE);
   await $`bun every-type.js`.cwd(project);
   await $`node every-type.js`.cwd(project);
+
+  /** An app that uses a single function. */
+  const bundle = async (name: string) => {
+    const file = join(project, "app.js");
+    await Bun.write(
+      file,
+      `import { ${name} } from "@xkalfdev/cube-kit"; console.log(${name});`,
+    );
+    return $`bun build --minify ${file}`.cwd(project).text();
+  };
+  const scrambles = await bundle("scramble");
+  const images = await bundle("drawScramble");
+  if (!images.includes("<svg") || scrambles.includes("<svg"))
+    throw new Error("Only apps that draw should get the code for it");
 
   await Bun.write(join(project, "consumer/misuse.ts"), MISUSE);
   const readme = await Bun.file(join(root, "README.md")).text();
