@@ -3,6 +3,7 @@ export * from "./222";
 export * from "./333";
 export * from "./444";
 export * from "./big-cubes";
+export * from "./blindfolded";
 export * from "./clock";
 export * from "./minx";
 export * from "./pyram";

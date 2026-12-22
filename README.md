@@ -96,18 +96,21 @@ Every type accepts `rng`. The other options are [explained below](#options).
 
 These types take only `rng`.
 
-| Type    | What the scramble gives                                           | Notation                                                                                      |
-| ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `222`   | 2x2x2: any state at least 4 moves from solved, all equally likely | Exactly 11 moves of U, R and F                                                                |
-| `444`   | 4x4x4: any state at least 2 moves from solved, all equally likely | `Rw`, `Uw` and `Fw` turn the two layers on that side; usually 44 to 48 moves                  |
-| `555`   | 5x5x5: 60 random moves                                            | `Rw` turns the two layers on the right, and so on                                             |
-| `666`   | 6x6x6: 80 random moves                                            | `Rw` turns two layers and `3Rw` three, and so on                                              |
-| `777`   | 7x7x7: 100 random moves                                           | As for `666`                                                                                  |
-| `clock` | Clock: any state that needs at least 2 moves, all equally likely  | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
-| `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`   | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
-| `skewb` | Skewb: any state at least 7 moves from solved, all equally likely | WCA: exactly 11 moves of R, U, L and B. [Details](#skewb)                                     |
-| `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely  | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
-| `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves   | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
+| Type    | What the scramble gives                                             | Notation                                                                                      |
+| ------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `222`   | 2x2x2: any state at least 4 moves from solved, all equally likely   | Exactly 11 moves of U, R and F                                                                |
+| `444`   | 4x4x4: any state at least 2 moves from solved, all equally likely   | `Rw`, `Uw` and `Fw` turn the two layers on that side; usually 44 to 48 moves                  |
+| `555`   | 5x5x5: 60 random moves                                              | `Rw` turns the two layers on the right, and so on                                             |
+| `666`   | 6x6x6: 80 random moves                                              | `Rw` turns two layers and `3Rw` three, and so on                                              |
+| `777`   | 7x7x7: 100 random moves                                             | As for `666`                                                                                  |
+| `333bf` | 3x3x3 blindfolded: as `333`, held in any of 24 ways, equally likely | At the end up to 2 wide moves such as `Rw Uw2`, which turn the whole cube but one layer       |
+| `444bf` | 4x4x4 blindfolded: as `444`, held in any of 24 ways                 | As for `444`, then up to 2 moves such as `3Rw 3Uw2`                                           |
+| `555bf` | 5x5x5 blindfolded: as `555`, held in any of 24 ways                 | As for `555`, then up to 2 moves such as `3Rw 3Uw2`                                           |
+| `clock` | Clock: any state that needs at least 2 moves, all equally likely    | WCA, such as `UR3+ DR2- … ALL1+ y2 U4- … ALL6+`: 9 turns, `y2` and 5 turns. [Details](#clock) |
+| `minx`  | Megaminx: 7 rows of 10 random moves, each closed by `U` or `U'`     | WCA: `R++`, `R--`, `D++`, `D--`, `U` and `U'`. [Details](#megaminx)                           |
+| `skewb` | Skewb: any state at least 7 moves from solved, all equally likely   | WCA: exactly 11 moves of R, U, L and B. [Details](#skewb)                                     |
+| `pyram` | Pyraminx: any state at least 6 moves from solved, equally likely    | WCA: 11 moves such as `U` or `L'`, then one for each turned tip. [Details](#pyraminx)         |
+| `sq1`   | Square-1: any state that allows `/` and needs at least 11 moves     | WCA, such as `(1,0) / (-3,6) /`. [Details](#square-1)                                         |
 
 #### Clock
 
@@ -272,7 +275,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
-`444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time.
+`444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time. `444bf` takes about 1.5 times as long.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

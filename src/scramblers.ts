@@ -4,6 +4,7 @@ import * as cube3 from "./333";
 import * as caseTypes from "./333/case-types";
 import { scramble444 } from "./444";
 import * as bigCubes from "./big-cubes";
+import * as blindfolded from "./blindfolded";
 import { scrambleClock } from "./clock";
 import { scrambleMinx } from "./minx";
 import { scrambleSkewb } from "./skewb";
@@ -65,6 +66,9 @@ export const scramblers = {
   pyram: { scramble: scramblePyram },
   sq1: { scramble: scrambleSq1 },
   "444": { scramble: scramble444 },
+  "333bf": { scramble: blindfolded.scramble333bf },
+  "444bf": { scramble: blindfolded.scramble444bf },
+  "555bf": { scramble: blindfolded.scramble555bf },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
