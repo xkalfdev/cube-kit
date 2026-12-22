@@ -1,22 +1,30 @@
 # cube-kit
 
-Scrambles for the 3x3x3 cube: random ones, and ones that set up a chosen step or case for practice.
+Scrambles for twisty puzzles: random ones, and for the 3x3x3 also ones that set up a chosen step or case for practice.
 
 ## Language
 
 ### Scrambles
 
 **Scramble**:
-A sequence of moves that takes a solved cube to a practice state.
+A sequence of moves that takes a solved puzzle to a practice state.
 _Avoid_: Algorithm, solution
 
 **Scramble type**:
-A named kind of scramble, such as `pll` or `333`, that says what may be random and what stays solved.
+A named kind of scramble, such as `pll`, `333` or `sq1`, that says what may be random and what stays solved.
 _Avoid_: Mode, event, category
 
 **Practice state**:
-The cube a scramble leads to, on which the solver practises.
+The puzzle a scramble leads to, on which the solver practises.
 _Avoid_: Position, target
+
+**Random state**:
+A practice state drawn so that all allowed ones are equally likely, for which a scramble is then found.
+_Avoid_: Random scramble
+
+**Random moves**:
+A scramble whose moves are drawn one by one, for puzzles too large to solve.
+_Avoid_: Random state
 
 **Neutrality**:
 Which rotations of a practice state are equally likely, so that its solved pieces can be on other colours.
@@ -27,6 +35,10 @@ _Avoid_: Colour, orientation
 **Face turn**:
 A turn of one outer layer by one, two or three quarter turns, such as `R2`.
 _Avoid_: Rotation, twist
+
+**Wide move**:
+A turn of an outer layer together with the layers next to it, such as `Rw` or `3Rw`.
+_Avoid_: Slice move, block turn
 
 **Rotation**:
 A turn of the whole cube, such as `x'`, which moves no piece relative to another.

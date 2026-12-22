@@ -1,6 +1,6 @@
 # cube-kit
 
-Typed 3x3x3 scrambles for JavaScript and TypeScript: random-state scrambles, and practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 43 scramble types behind one function, with the cases as plain data for building pickers and diagrams.
+Typed twisty puzzle scrambles for JavaScript and TypeScript: scrambles for every WCA puzzle, and 3x3x3 practice scrambles for the steps and cases of CFOP, ZB, Roux, ZZ and Mehta. There are 56 scramble types behind one function, with the 3x3x3 cases as plain data for building pickers and diagrams.
 
 It has no dependencies and runs in Node 20 or later, Bun and modern browsers. The scrambles aren't certified for official competitions.
 
@@ -18,12 +18,13 @@ or `bun add @xkalfdev/cube-kit`. The package is ESM only and includes its type d
 import { scramble } from "@xkalfdev/cube-kit";
 
 scramble("333"); // random-state scramble, at most 21 face turns
+scramble("pyram"); // other puzzles go by their WCA event IDs, such as "444" and "sq1"
 scramble("f2l", { neutrality: "full" }); // cross solved, on any of the six colours
 scramble("pll", { cases: ["T", "Ja"] }); // only these cases, from random angles
 scramble("easyxc", { length: 5 }); // cross and one F2L pair solvable in at most 5 moves
 ```
 
-`scramble(type, options)` returns a string in WCA notation. Applying it to a solved cube gives the state to practise. It is synchronous and needs no setup. Invalid types, options and cases throw an error that says what is allowed; in TypeScript they are compile errors too.
+`scramble(type, options)` returns a string in WCA notation. Applying it to a solved puzzle gives the state to practise. It is synchronous and needs no setup. Invalid types, options and cases throw an error that says what is allowed; in TypeScript they are compile errors too.
 
 Each type also has its own function, such as `scramblePll(options)` or `scramble3genF(options)`. `scramblers` holds all types, for example to build a menu:
 
@@ -37,6 +38,8 @@ const menu = Object.entries(scramblers).map(([type, scrambler]) => ({
 ```
 
 ## Scramble types
+
+### 3x3x3
 
 The cross is on D, the last layer on U, and "last slot" is the front right one. Pieces that aren't mentioned are solved. The types with cases and those that practise the last layer include a random AUF, a turn of U, so that you see each case from every angle.
 

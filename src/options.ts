@@ -41,6 +41,6 @@ export function redraw<T>(draw: (rng: Rng) => T | undefined, rng: Rng): T {
     if (drawn !== undefined) return drawn;
   }
   throw new Error(
-    `Drew ${MAX_DRAWS} unusable cubes in a row; is rng returning random numbers?`,
+    `Drew ${MAX_DRAWS} unusable states in a row; is rng returning random numbers?`,
   );
 }
