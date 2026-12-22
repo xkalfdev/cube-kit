@@ -131,6 +131,7 @@ These puzzles have no official events. Their types also take only `rng`, and hav
 | `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely                      | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube)  |
 | `kilominx`                       | Kilominx: any state at least 2 moves from solved, all equally likely                       | Usually 22 to 26 face turns, such as `BL2'`. [Details](#kilominx)                                      |
 | `mpyram`                         | Master Pyraminx: any state at least 2 moves from solved, tips included, all equally likely | Usually 20 to 26 moves such as `U` or `Lw'`, then one for each turned tip. [Details](#master-pyraminx) |
+| `gear`                           | Gear Cube: any state at least 2 moves from solved, all equally likely                      | Exactly 7 moves such as `U3` or `R2'`. [Details](#gear-cube)                                           |
 | `fto`                            | Face-Turning Octahedron: any state at least 2 moves from solved, all equally likely        | Usually 29 to 34 face turns, such as `BR'`. [Details](#face-turning-octahedron-and-diamond)            |
 | `diamond`                        | Skewb Diamond: any state at least 2 moves from solved, all equally likely                  | Exactly 10 moves of U, R, F and L. [Details](#face-turning-octahedron-and-diamond)                     |
 | `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely              | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                                        |
@@ -199,6 +200,14 @@ Hold the puzzle with one face flat at the bottom and one in front, as a Pyraminx
 - `Uw`, `Lw`, `Rw` and `Bw` turn three layers: everything but the layer at the opposite face.
 - `u`, `l`, `r` and `b` turn only the tip there. They come last, one for each turned tip.
 - The first call takes about 1.1 seconds. Later ones take a few milliseconds, and rarely up to 0.2 seconds.
+
+#### Gear Cube
+
+Hold the puzzle with one face on top (`U`) and one in front (`F`). The opposite faces, L, D and B, never turn.
+
+- `U`, `R` and `F` turn that face by half a turn, clockwise as seen when facing it. The middle layer behind it goes along by a quarter turn.
+- A number says how many half turns to make: `R3` is one and a half full turns of R. `R'` and `R3'` go the other way. All of that counts as one move.
+- How the gears are turned is part of the state.
 
 #### Face-Turning Octahedron and Diamond
 

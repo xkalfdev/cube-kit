@@ -56,6 +56,7 @@ export function testSmallPuzzle({
   lengths,
   perDistance,
   isTooEasy = () => false,
+  neverFirst = [],
 }: {
   type: ScrambleType;
   /** Of a simulator: the place that each place gets its sticker from. */
@@ -70,6 +71,8 @@ export function testSmallPuzzle({
   perDistance: readonly number[];
   /** States to leave out besides those less than 2 moves from solved. */
   isTooEasy?: (puzzle: Puzzle) => boolean;
+  /** Moves that no scramble starts with. */
+  neverFirst?: readonly string[];
 }) {
   const samples = 50_000;
   const make = makerOf(type);
@@ -144,7 +147,9 @@ export function testSmallPuzzle({
     test("any move can come first", () => {
       const first = new Map<string, number>();
       for (const moves of scrambles) tally(first, moves.split(" ")[0]!);
-      expect([...first.keys()].sort()).toEqual([...moves.keys()].sort());
+      expect([...first.keys(), ...neverFirst].sort()).toEqual(
+        [...moves.keys()].sort(),
+      );
     });
   });
 }
