@@ -97,9 +97,13 @@ The colours of a case's stickers as text, with grey for those that don't matter.
 _Avoid_: Image
 
 **View**:
-How an image shows the puzzle, such as `net`.
+How an image shows the puzzle: as a net or in 3D.
 _Avoid_: Mode, style
 
 **Net**:
 A view with all faces laid out flat, so that every sticker is visible.
 _Avoid_: Flat view, 2D
+
+**3D view**:
+A view of the puzzle from one fixed angle, with only the stickers that face the viewer.
+_Avoid_: Perspective, isometric view

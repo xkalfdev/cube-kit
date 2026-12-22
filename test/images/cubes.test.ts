@@ -3,12 +3,20 @@ import {
   drawScramble,
   scramble,
   scramblers,
-  type DrawableType,
+  type ScrambleType,
 } from "../../src/index";
 import * as cube3 from "../333/simulator";
 import { box, type Place } from "../box-simulator";
 import { inFreshProcess, seeded, times } from "../helpers";
-import { gridOf, shapesOf, steps } from "./svg";
+import {
+  gridOf,
+  mismatches,
+  overlaps,
+  seenFrom3d,
+  shapesOf,
+  steps,
+  type Spot,
+} from "./svg";
 
 /** The colours of official WCA scramble images, by the face that has them when solved. */
 const LETTERS = {
@@ -20,8 +28,12 @@ const LETTERS = {
   "#0000ff": "B",
 };
 
-const netOf = (...args: Parameters<typeof drawScramble>) =>
-  gridOf(drawScramble(...args), LETTERS);
+const FILLS = Object.fromEntries(
+  Object.entries(LETTERS).map(([fill, letter]) => [letter, fill]),
+);
+
+const netOf = (type: ScrambleType, moves: string) =>
+  gridOf(drawScramble(type, moves), LETTERS);
 
 /** Lays out a cube as a net. `colourOf` says what is in each place. */
 function layOut(
@@ -51,17 +63,30 @@ function layOut(
   return grid.map((row) => row.join(""));
 }
 
-/** The net that a simulator expects. Only the one for the 3x3x3 knows `M`. */
-function expected(layers: number, moves: string): string[] {
+/** The colour that a simulator has in each place. Only the one for the 3x3x3 knows `M`. */
+function coloursOf(layers: number, moves: string): string[] {
   const { places, apply, colours } = box(layers);
-  if (/M/.test(moves)) {
-    const cube = cube3.apply(moves);
-    return layOut(3, places, ({ face, position: [x, y, z] }) =>
-      cube3.colourAt(cube, [x / 2, y / 2, z / 2], face),
-    );
-  }
-  const seen = colours(apply(moves));
-  return layOut(layers, places, (_, i) => seen[i]!);
+  if (!/M/.test(moves)) return [...colours(apply(moves))];
+  const cube = cube3.apply(moves);
+  return places.map(({ face, position: [x, y, z] }) =>
+    cube3.colourAt(cube, [x / 2, y / 2, z / 2], face),
+  );
+}
+
+function expected(layers: number, moves: string): string[] {
+  const seen = coloursOf(layers, moves);
+  return layOut(layers, box(layers).places, (_, i) => seen[i]!);
+}
+
+function expected3d(layers: number, moves: string): Spot[] {
+  const seen = coloursOf(layers, moves);
+  return seenFrom3d(
+    box(layers).places.map(({ position, normal }, i) => ({
+      at: position.map((p, axis) => p + normal[axis]!),
+      facing: normal,
+      fill: FILLS[seen[i]!]!,
+    })),
+  );
 }
 
 const SIZES = [
@@ -124,6 +149,48 @@ describe("net of a cube", () => {
   });
 });
 
+describe("3D view of a cube", () => {
+  test("shows U, F and R, and nothing of the back", () => {
+    const fills = shapesOf(drawScramble("333", "", { view: "3d" })).map(
+      ({ fill }) => LETTERS[fill as keyof typeof LETTERS],
+    );
+    expect(fills.sort().join("")).toBe("FFFFFFFFFRRRRRRRRRUUUUUUUUU");
+  });
+
+  test.each(SIZES)(
+    "%s: every visible sticker has the right place and colour, and none overlap",
+    (type, layers) => {
+      const before = "R U F' D' L B2 U'";
+      for (const move of ["", ...movesOf(layers)]) {
+        const svg = drawScramble(type, `${before} ${move}`, { view: "3d" });
+        expect(
+          mismatches(svg, expected3d(layers, `${before} ${move}`)),
+        ).toEqual([]);
+      }
+      expect(overlaps(drawScramble(type, before, { view: "3d" }))).toBe(0);
+    },
+  );
+
+  test("takes the same colours as the net", () => {
+    const svg = drawScramble("333", "", {
+      view: "3d",
+      colours: { U: "yellow" },
+    });
+    expect(shapesOf(svg).filter(({ fill }) => fill === "yellow")).toHaveLength(
+      9,
+    );
+  });
+
+  test("a puzzle without one throws an error that says what it has", () => {
+    // @ts-expect-error also rejected at compile time
+    const sq1 = () => drawScramble("sq1", "", { view: "3d" });
+    expect(sq1).toThrow(/"3d".*Square-1.*net/);
+    // @ts-expect-error also rejected at compile time
+    const clock = () => drawScramble("clock", "", { view: "3d" });
+    expect(clock).toThrow(/"3d".*Clock.*net/);
+  });
+});
+
 const LAYERS: Readonly<Record<string, number>> = {
   ...{ "222": 2, "444": 4, "555": 5, "666": 6, "777": 7 },
   ...{ "444bf": 4, "555bf": 5 },
@@ -131,10 +198,10 @@ const LAYERS: Readonly<Record<string, number>> = {
 const OTHER_PUZZLES = ["clock", "minx", "pyram", "skewb", "sq1"];
 const CUBES = Object.keys(scramblers).filter(
   (type) => !OTHER_PUZZLES.includes(type),
-) as DrawableType[];
+) as ScrambleType[];
 
 describe("drawScramble() with the scrambles of each type", () => {
-  const required: Partial<Record<DrawableType, object>> = {
+  const required: Partial<Record<ScrambleType, object>> = {
     "333custom": { pieces: { orient: ["UF", "UB"] } },
     easyc: { length: 4 },
     easyxc: { length: 6 },
@@ -188,8 +255,6 @@ describe("drawScramble()", () => {
     // @ts-expect-error also rejected at compile time
     expect(() => drawScramble("3x3", "R")).toThrow(/"3x3".*333/);
     expect(() => drawScramble("toString" as never, "R")).toThrow(/"toString"/);
-    // @ts-expect-error a scramble type without a drawing yet
-    expect(() => drawScramble("clock", "UR3+")).toThrow(/"clock"/);
   });
 
   test("unknown options and views throw an error that says what is allowed", () => {
@@ -200,7 +265,7 @@ describe("drawScramble()", () => {
     expect(() =>
       // @ts-expect-error also rejected at compile time
       drawScramble("333", "R", { view: "top" }),
-    ).toThrow(/"top".*net/);
+    ).toThrow(/"top".*net, 3d/);
     expect(() => drawScramble("333", "R", null as never)).toThrow(/object/);
     expect(drawScramble("333", "R", { view: "net" })).toBe(
       drawScramble("333", "R"),
@@ -316,6 +381,14 @@ describe("the SVG", () => {
     expect(drawScramble("222", "")).toContain(
       `role="img" aria-label="Solved 2x2x2 cube"`,
     );
+    for (const [type, name] of [
+      ["pyram", "Pyraminx"],
+      ["skewb", "Skewb"],
+      ["minx", "Megaminx"],
+      ["sq1", "Square-1"],
+      ["clock", "Clock"],
+    ] as const)
+      expect(drawScramble(type, "")).toContain(`aria-label="Solved ${name}"`);
   });
 
   test("is the same every time", () => {
@@ -326,7 +399,10 @@ describe("the SVG", () => {
 
 test("drawing builds no solver tables", () => {
   const bytes = inFreshProcess(`
+    for (const type of Object.keys(cubeKit.scramblers)) cubeKit.drawScramble(type, "");
     for (const type of ["222", "333", "444", "pll", "roux"]) cubeKit.drawScramble(type, "R U F");
+    cubeKit.drawScramble("sq1", "(1,0) /");
+    cubeKit.drawScramble("clock", "UR3+");
     return bytes();
   `);
   expect(bytes).toBe(0);

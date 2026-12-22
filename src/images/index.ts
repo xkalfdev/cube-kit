@@ -1,102 +1,115 @@
 /** Images of scrambled puzzles. Everything exported here is public. */
-import { cubeNet, type CubeFace } from "./cube";
 import { checkKeys } from "../options";
-import { svgOf } from "./svg";
 // Only the type: the scramblers would bring all solvers along.
 import type { ScrambleType } from "../scramblers";
+import { clock } from "./clock";
+import { cube } from "./cube";
+import { minx } from "./minx";
+import type { Puzzle } from "./puzzle";
+import { pyram } from "./pyram";
+import { skewb } from "./skewb";
+import { sq1 } from "./sq1";
+import { svgOf } from "./svg";
 
-/** Those of official WCA scramble images. */
-const CUBE_COLOURS: Readonly<Record<CubeFace, string>> = {
-  U: "#ffffff",
-  R: "#ff0000",
-  F: "#00ff00",
-  D: "#ffff00",
-  L: "#ff8000",
-  B: "#0000ff",
-};
+/** What to draw for each type. A function, so that bundlers can leave all of it out if nothing is drawn. */
+function puzzles() {
+  const three = cube(3);
+  const [four, five] = [cube(4), cube(5)];
+  return {
+    "222": cube(2),
+    "333": three,
+    "333fm": three,
+    "333custom": three,
+    "333bf": three,
+    edges: three,
+    corners: three,
+    easyc: three,
+    easyxc: three,
+    f2l: three,
+    lsll2: three,
+    zbls: three,
+    eols: three,
+    wvls: three,
+    vls: three,
+    ll: three,
+    oll: three,
+    pll: three,
+    coll: three,
+    cll: three,
+    ell: three,
+    zbll: three,
+    zbllx2: three,
+    zzll: three,
+    "2gll": three,
+    ttll: three,
+    sbrx: three,
+    cmll: three,
+    lse: three,
+    eoline: three,
+    eocross: three,
+    mt3qb: three,
+    mteole: three,
+    mttdr: three,
+    mt6cp: three,
+    mtl5ep: three,
+    mtcdrll: three,
+    "2gen": three,
+    "2genl": three,
+    half: three,
+    roux: three,
+    "3gen_F": three,
+    "3gen_L": three,
+    RrU: three,
+    "333drud": three,
+    "444": four,
+    "444bf": four,
+    "555": five,
+    "555bf": five,
+    "666": cube(6),
+    "777": cube(7),
+    pyram: pyram(),
+    skewb: skewb(),
+    minx: minx(),
+    sq1: sq1(),
+    clock: clock(),
+  } satisfies Record<ScrambleType, unknown>;
+}
 
-/** How many layers the cube of each type has. */
-const LAYERS = {
-  "222": 2,
-  "333": 3,
-  "333fm": 3,
-  "333custom": 3,
-  "333bf": 3,
-  edges: 3,
-  corners: 3,
-  easyc: 3,
-  easyxc: 3,
-  f2l: 3,
-  lsll2: 3,
-  zbls: 3,
-  eols: 3,
-  wvls: 3,
-  vls: 3,
-  ll: 3,
-  oll: 3,
-  pll: 3,
-  coll: 3,
-  cll: 3,
-  ell: 3,
-  zbll: 3,
-  zbllx2: 3,
-  zzll: 3,
-  "2gll": 3,
-  ttll: 3,
-  sbrx: 3,
-  cmll: 3,
-  lse: 3,
-  eoline: 3,
-  eocross: 3,
-  mt3qb: 3,
-  mteole: 3,
-  mttdr: 3,
-  mt6cp: 3,
-  mtl5ep: 3,
-  mtcdrll: 3,
-  "2gen": 3,
-  "2genl": 3,
-  half: 3,
-  roux: 3,
-  "3gen_F": 3,
-  "3gen_L": 3,
-  RrU: 3,
-  "333drud": 3,
-  "444": 4,
-  "444bf": 4,
-  "555": 5,
-  "555bf": 5,
-  "666": 6,
-  "777": 7,
-} as const satisfies Readonly<Partial<Record<ScrambleType, number>>>;
+/** The names of the colours of a type's puzzle: its faces, or the parts of a Clock. */
+export type ColourName<T extends ScrambleType> = keyof ReturnType<
+  typeof puzzles
+>[T]["colours"];
 
-/** The scramble types that `drawScramble()` can draw. */
-export type DrawableType = keyof typeof LAYERS;
-
-const VIEWS = ["net"] as const;
+/** The names of the views that a type's puzzle has. */
+export type ViewName<T extends ScrambleType> = string &
+  keyof ReturnType<typeof puzzles>[T]["views"];
 
 /** Options of `drawScramble()`. */
-export interface DrawOptions {
-  /** `"net"`, the default, lays all faces out flat. */
-  view?: (typeof VIEWS)[number];
+export interface DrawOptions<T extends ScrambleType = ScrambleType> {
+  /**
+   * `"net"`, the default, shows all faces next to each other, or both sides of a Clock. `"3d"` shows the puzzle from
+   * the front right and above. The Square-1 and the Clock don't have it.
+   */
+  view?: ViewName<T>;
   /**
    * Colours to use instead of the default ones, by the face that has them when solved. Any CSS colour works, such as
    * `{ U: "yellow", D: "#fff" }`.
    */
-  colours?: Partial<Record<CubeFace, string>>;
+  colours?: Partial<Record<ColourName<T>, string>>;
 }
 
-/** The default colours with those in `chosen` replaced. */
-function withDefaults(
-  chosen: NonNullable<DrawOptions["colours"]>,
-): Record<CubeFace, string> {
-  checkKeys(chosen, Object.keys(CUBE_COLOURS), "colour");
-  const colours = { ...CUBE_COLOURS };
-  for (const [face, colour] of Object.entries(chosen)) {
+/** `defaults` with the colours in `chosen` instead of those of the same name. */
+function withDefaults<Colour extends string>(
+  defaults: Readonly<Record<Colour, string>>,
+  chosen: Partial<Record<Colour, string>>,
+): Record<Colour, string> {
+  checkKeys(chosen, Object.keys(defaults), "colour");
+  const colours: Record<Colour, string> = { ...defaults };
+  for (const [name, colour] of Object.entries(chosen)) {
     if (colour === undefined) continue;
     if (typeof colour !== "string" || colour.trim() === "")
-      throw new Error(`The colour of ${face} must be a CSS colour`);
-    colours[face as CubeFace] = colour;
+      throw new Error(`The colour of ${name} must be a CSS colour`);
+    colours[name as Colour] = colour;
   }
   return colours;
 }
@@ -107,31 +120,32 @@ function withDefaults(
  *
  * `scramble` is in the notation that `scramble()` uses for the type. The type only decides which puzzle to draw.
  *
- * @throws if the puzzle doesn't have one of the moves, `type` can't be drawn or an option is invalid.
+ * @throws if a move is unknown or not possible, `type` is unknown or an option is invalid.
  */
-export function drawScramble(
-  type: DrawableType,
+export function drawScramble<T extends ScrambleType>(
+  type: T,
   scramble: string,
-  options: DrawOptions = {},
+  options: DrawOptions<T> = {},
 ): string {
-  if (!Object.hasOwn(LAYERS, type))
+  const all: Record<string, Puzzle<string>> = puzzles();
+  if (!Object.hasOwn(all, type))
     throw new Error(
-      `Can't draw the type "${type}". Types with a drawing: ${Object.keys(LAYERS).join(", ")}`,
+      `Unknown scramble type "${type}". Known types: ${Object.keys(all).join(", ")}`,
     );
   if (typeof scramble !== "string")
     throw new Error("The scramble must be a string");
   checkKeys(options, ["view", "colours"]);
-  const { view = "net", colours = {} } = options;
-  if (!VIEWS.includes(view))
+  const puzzle = all[type]!;
+  const { colours = {} } = options;
+  const view: string = options.view ?? "net";
+  if (!Object.hasOwn(puzzle.views, view))
     throw new Error(
-      `Unknown view "${view}". Supported here: ${VIEWS.join(", ")}`,
+      `Unknown view "${view}" for the ${puzzle.name}. Supported here: ${Object.keys(puzzle.views).join(", ")}`,
     );
-  const layers = LAYERS[type];
-  const moves = scramble.split(/\s+/).filter(Boolean);
-  const name = `${layers}x${layers}x${layers} cube`;
+  const moves = scramble.trim().replace(/\s+/g, " ");
   return svgOf(
-    cubeNet(layers, moves),
-    withDefaults(colours),
-    moves.length > 0 ? `${name} after ${moves.join(" ")}` : `Solved ${name}`,
+    puzzle.views[view]!(moves),
+    withDefaults(puzzle.colours, colours),
+    moves ? `${puzzle.name} after ${moves}` : `Solved ${puzzle.name}`,
   );
 }

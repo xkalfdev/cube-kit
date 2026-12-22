@@ -6,35 +6,29 @@
  * therefore turns the other way as seen from its own side. That leaves 14 independent dials: nine on one side, and
  * the four edges and the centre on the other.
  */
-import { redraw, scrambler } from "./options";
-import { randomInt } from "./random";
+import { redraw, scrambler } from "../options";
+import { randomInt } from "../random";
+import {
+  BACK,
+  CENTRE,
+  FRONT,
+  PIN_NAMES,
+  PINS,
+  solved,
+  turn,
+  type Setting,
+} from "./puzzle";
 
-/** The dials around each pin. A side's dials are numbered 0 to 8 in reading order, as seen from that side. */
-const UL = [0, 1, 3, 4];
-const UR = [1, 2, 4, 5];
-const DL = [3, 4, 6, 7];
-const DR = [4, 5, 7, 8];
-const PINS = [UL, UR, DL, DR];
-const CENTRE = 4;
-
-const FRONT = 0;
-const BACK = 1;
 const SIDES = [FRONT, BACK];
 
-interface Move {
+interface Move extends Setting {
   name: string;
-  side: number;
-  /** The pins that are up. */
-  up: number[][];
 }
 
-const pairsAndAll = (side: number): Move[] => [
-  { name: "U", side, up: [UL, UR] },
-  { name: "R", side, up: [UR, DR] },
-  { name: "D", side, up: [DL, DR] },
-  { name: "L", side, up: [UL, DL] },
-  { name: "ALL", side, up: PINS },
-];
+const movesOn = (side: number, names: (keyof typeof PIN_NAMES)[]): Move[] =>
+  names.map((name) => ({ name, side, up: PIN_NAMES[name] }));
+
+const PAIRS_AND_ALL = ["U", "R", "D", "L", "ALL"] as const;
 
 /**
  * As many moves as there are independent dials, chosen so that each state comes from exactly one way of turning
@@ -42,33 +36,9 @@ const pairsAndAll = (side: number): Move[] => [
  * settings of Regulation 12g2 reach every state of the front, and the last five of them the rest of the back.
  */
 const MOVES: Move[] = [
-  { name: "UR", side: FRONT, up: [UR] },
-  { name: "DR", side: FRONT, up: [DR] },
-  { name: "DL", side: FRONT, up: [DL] },
-  { name: "UL", side: FRONT, up: [UL] },
-  ...pairsAndAll(FRONT),
-  ...pairsAndAll(BACK),
+  ...movesOn(FRONT, ["UR", "DR", "DL", "UL", ...PAIRS_AND_ALL]),
+  ...movesOn(BACK, [...PAIRS_AND_ALL]),
 ];
-
-/** Turns the dials around the pins in `up`. `dials` has the hours of both sides, each clockwise as seen from there. */
-function turn(
-  dials: number[],
-  { side, up }: Omit<Move, "name">,
-  hours: number,
-) {
-  const add = (onSide: number, dial: number, by: number) => {
-    const index = onSide * 9 + dial;
-    dials[index] = ((dials[index] ?? 0) + by + 12) % 12;
-  };
-  for (const dial of new Set(up.flat())) {
-    add(side, dial, hours);
-    const isCorner = dial % 2 === 0 && dial !== CENTRE;
-    // Seen from behind, left and right trade places.
-    if (isCorner) add(1 - side, dial + 2 - 2 * (dial % 3), -hours);
-  }
-}
-
-const solved = (): number[] => Array<number>(18).fill(0);
 
 /**
  * Whether the puzzle is solved or one turn away from it. Setting pins doesn't count as a move (Regulation 12i1), so
