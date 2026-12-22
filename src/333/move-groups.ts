@@ -1,17 +1,11 @@
 /** Scrambles to a random element of the group that a few moves generate. */
 import { ORIENTATIONS, SOLVED, type Cube, type Orbit } from "./cube";
-import {
-  compose,
-  groupSampler,
-  invert,
-  wordFinder,
-  type Move,
-  type Perm,
-} from "../groups";
+import { compose, groupSampler, invert, type Perm } from "../groups";
 import { rotationAfter } from "./offsets";
 import { drawCube } from "./draw";
 import { redraw, scrambler } from "../options";
 import type { Rng } from "../random";
+import { wordFinder, type Move } from "../words";
 import { generate } from "./solver";
 import { cubeAfter, FACES } from "./turns";
 
@@ -27,6 +21,9 @@ const EDGES: Block = [24, 48];
 const CENTRES: Block = [48, 54];
 /** Tracked together by the search: apart, they say much less about how far <M, U> is from solved. */
 const EDGES_AND_CENTRES: Block = [24, 54];
+
+const pointsIn = ([start, end]: Block): number[] =>
+  Array.from({ length: end - start }, (_, i) => start + i);
 
 /** The points of one kind of piece: `start + piece * orientations + orientation`. */
 const orbitPoints = (
@@ -119,7 +116,7 @@ const smallGroup = (generators: readonly Generator[]) =>
   lazyScrambler(() => {
     const moves = movesOf(generators);
     const sample = groupSampler(moves.map(({ perm }) => perm));
-    const find = wordFinder(moves, [CORNERS, EDGES_AND_CENTRES]);
+    const find = wordFinder(moves, [CORNERS, EDGES_AND_CENTRES].map(pointsIn));
     // The words are the shortest, so only solved cubes and those one turn away have fewer than two moves.
     return (rng) =>
       redraw((r) => {

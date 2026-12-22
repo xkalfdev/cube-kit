@@ -87,6 +87,7 @@ Every type accepts `rng`. The other options are [explained below](#options).
 | `3gen_L`    | Random state that R, U and L moves can solve                                                                          |                                      |
 | `RrU`       | Random state that R, Rw and U moves can solve                                                                         |                                      |
 | `333drud`   | Random state that U, D, R2, L2, F2 and B2 can solve                                                                   |                                      |
+| `222`       | 2x2x2: any state at least 4 moves from solved, all equally likely, as exactly 11 moves of U, R and F                  |                                      |
 
 **Large move groups:** for `3gen_F`, `3gen_L`, `RrU` and `333drud`, the _state_ can be solved with the moves of the group, but the _scramble_ may turn any face.
 
@@ -214,7 +215,7 @@ const svgs = pllCases.map(({ diagram, arrows }) =>
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So does `222`.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

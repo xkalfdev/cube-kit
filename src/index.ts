@@ -1,4 +1,5 @@
 // Each puzzle's index, or its module if it has only one, exports nothing but what is public.
+export * from "./222";
 export * from "./333";
 export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
