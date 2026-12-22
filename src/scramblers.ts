@@ -7,7 +7,20 @@ import {
   randomEasyCross,
   randomEasyXcross,
 } from "./cross";
-import { multiplyCubes, SOLVED, type Cube } from "./cube";
+import {
+  ALL_CORNERS,
+  ALL_EDGES,
+  CORNER_NAMES,
+  EDGE_NAMES,
+  LAST_SIX_EDGES,
+  MIDDLE_EDGES,
+  multiplyCubes,
+  NON_CROSS_EDGES,
+  SOLVED,
+  U_LAYER,
+  type Cube,
+  type PieceName,
+} from "./cube";
 import {
   scramble2gen,
   scramble2genl,
@@ -154,12 +167,8 @@ const caseScrambler =
     return neutralScrambler(slice ? withOffset(draw, slice) : draw)(rest);
   };
 
-// Corners and edges are numbered as in `Orbit`: the U layer comes first.
-const ALL_CORNERS = SOLVED.corners.perm;
-const ALL_EDGES = SOLVED.edges.perm;
-const U_LAYER = [0, 1, 2, 3];
-const NON_CROSS_EDGES = [0, 1, 2, 3, 8, 9, 10, 11];
-const NON_LINE_EDGES = [0, 1, 2, 3, 4, 6, 8, 9, 10, 11];
+/** All but DF and DB. */
+const NON_LINE_EDGES = [...U_LAYER, 4, 6, ...MIDDLE_EDGES];
 
 const EVERYTHING: Constraints = {
   corners: free(ALL_CORNERS),
@@ -189,19 +198,6 @@ export function scramble333fm(options: ScrambleOptions = {}): string {
   });
   return [padding, ...middle, padding].join(" ");
 }
-
-const CORNER_NAMES = [
-  ...(["URF", "UFL", "ULB", "UBR"] as const),
-  ...(["DFR", "DLF", "DBL", "DRB"] as const),
-];
-const EDGE_NAMES = [
-  ...(["UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB"] as const),
-  ...(["FR", "FL", "BL", "BR"] as const),
-];
-
-/** A corner or edge, named by the faces it belongs to. */
-export type PieceName =
-  (typeof CORNER_NAMES)[number] | (typeof EDGE_NAMES)[number];
 
 /** The pieces `333custom` randomises. All others stay solved. */
 export interface PieceSelection {
@@ -362,7 +358,7 @@ export const scrambleCll = caseScrambler(CLL_STATES, { edges: free(U_LAYER) });
 /** `cmll`: Roux blocks solved, U corners follow the case, last six edges random, plus M offset. */
 export const scrambleCmll = caseScrambler(
   CLL_STATES,
-  { edges: free([...U_LAYER, 5, 7]) },
+  { edges: free(LAST_SIX_EDGES) },
   undefined,
   "M",
 );

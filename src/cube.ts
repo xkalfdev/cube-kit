@@ -14,6 +14,21 @@ export interface Cube {
   readonly edges: Orbit;
 }
 
+/** The corners in the order of `Orbit`. */
+export const CORNER_NAMES = [
+  ...(["URF", "UFL", "ULB", "UBR"] as const),
+  ...(["DFR", "DLF", "DBL", "DRB"] as const),
+];
+/** The edges in the order of `Orbit`. */
+export const EDGE_NAMES = [
+  ...(["UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB"] as const),
+  ...(["FR", "FL", "BL", "BR"] as const),
+];
+
+/** A corner or edge, named by the faces it belongs to. */
+export type PieceName =
+  (typeof CORNER_NAMES)[number] | (typeof EDGE_NAMES)[number];
+
 /** Number of orientations of each kind of piece. */
 export const ORIENTATIONS = { corners: 3, edges: 2 } as const;
 
@@ -24,6 +39,17 @@ export const SOLVED: Cube = {
   corners: { perm: range(8), ori: zeros(8) },
   edges: { perm: range(12), ori: zeros(12) },
 };
+
+// Groups of pieces by number, for choosing which ones are random. Their order decides what a seed gives.
+export const ALL_CORNERS = SOLVED.corners.perm;
+export const ALL_EDGES = SOLVED.edges.perm;
+/** The four corners or the four edges of the U layer. */
+export const U_LAYER: readonly number[] = [0, 1, 2, 3];
+export const CROSS_EDGES: readonly number[] = [4, 5, 6, 7];
+export const MIDDLE_EDGES: readonly number[] = [8, 9, 10, 11];
+export const NON_CROSS_EDGES = [...U_LAYER, ...MIDDLE_EDGES];
+/** The U edges, DF and DB: what is left when both Roux blocks are solved. */
+export const LAST_SIX_EDGES = [...U_LAYER, 5, 7];
 
 /** `a` followed by `b`. */
 export function multiply(a: Orbit, b: Orbit, orientations: number): Orbit {

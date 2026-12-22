@@ -1,29 +1,29 @@
 /** The practice states of the Roux and Mehta steps. Corners and edges are numbered as in `Orbit`. */
 import { free, randomCube } from "./constraints";
-import type { Cube } from "./cube";
+import { LAST_SIX_EDGES, MIDDLE_EDGES, U_LAYER, type Cube } from "./cube";
 import { withOffset } from "./offsets";
 import { randomInt, type Rng } from "./random";
 
 /** All but DLF and DBL. */
-const SIX_CORNERS = [0, 1, 2, 3, 4, 7];
-const U_CORNERS = [0, 1, 2, 3];
+const SIX_CORNERS = [...U_LAYER, 4, 7];
 /** The U edges and DR. */
-const FIVE_EDGES = [0, 1, 2, 3, 4];
-const MIDDLE_EDGES = [8, 9, 10, 11];
+const FIVE_EDGES = [...U_LAYER, 4];
+/** All but DL, FL and BL. */
+const NINE_EDGES = [...U_LAYER, 4, 5, 7, 8, 11];
 
 /** `sbrx`: DL, FL, BL, DLF and DBL solved. */
 export const drawSbrx = withOffset(
   (rng) =>
     randomCube(rng, {
       corners: free(SIX_CORNERS),
-      edges: free([0, 1, 2, 3, 4, 5, 7, 8, 11]),
+      edges: free(NINE_EDGES),
     }),
   "M",
 );
 
 /** `lse`: only UR, UL and the M-slice edges random, up to AUF. */
 export const drawLse = withOffset(
-  (rng) => randomCube(rng, { edges: free([0, 1, 2, 3, 5, 7]), auf: true }),
+  (rng) => randomCube(rng, { edges: free(LAST_SIX_EDGES), auf: true }),
   "M",
 );
 
@@ -70,6 +70,6 @@ export const drawMtl5ep = (rng: Rng): Cube =>
 /** `mtcdrll`: U corners random, DR and the U edges permuted. */
 export const drawMtcdrll = (rng: Rng): Cube =>
   randomCube(rng, {
-    corners: free(U_CORNERS),
+    corners: free(U_LAYER),
     edges: { permute: FIVE_EDGES },
   });

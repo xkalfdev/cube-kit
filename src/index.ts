@@ -1,4 +1,5 @@
 export type { Case } from "./cases";
+export type { PieceName } from "./cube";
 export { cllCases, collCases, type CornerCaseName } from "./corner-cases";
 export {
   eolsCases,
@@ -66,7 +67,6 @@ export {
   type Neutrality,
   type NeutralOptions,
   type OptionsFor,
-  type PieceName,
   type PieceSelection,
   type ScrambleType,
   type Zbllx2Options,

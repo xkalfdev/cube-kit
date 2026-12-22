@@ -1,6 +1,14 @@
 /** Samples cubes whose cross, or cross and one F2L pair, is a limited number of face turns from solved. */
-import { randomCube } from "./constraints";
-import { ORIENTATIONS, SOLVED, type Cube, type Orbit } from "./cube";
+import { free, randomCube } from "./constraints";
+import {
+  ALL_CORNERS,
+  CROSS_EDGES,
+  NON_CROSS_EDGES,
+  ORIENTATIONS,
+  SOLVED,
+  type Cube,
+  type Orbit,
+} from "./cube";
 import { randomInt, type Rng } from "./random";
 import { faceOf, isRedundant, MOVE_COUNT, MOVE_CUBES } from "./turns";
 
@@ -60,8 +68,6 @@ function explore(moves: readonly Uint8Array[], solved: readonly number[]) {
   return { distances, order: Uint32Array.from(order) };
 }
 
-const CROSS_EDGES = [4, 5, 6, 7];
-const OTHER_EDGES = [0, 1, 2, 3, 8, 9, 10, 11];
 /** Each slot's corner and edge: front right, front left, back left, back right. */
 const PAIRS = [
   { corner: 4, edge: 8 },
@@ -123,15 +129,15 @@ export function randomEasyCross(rng: Rng, length: number): Cube {
   // The other edges are shuffled anyway, but one of them has to make the flips add up.
   if (ori.reduce((a, b) => a + b, 0) % 2 === 1)
     ori[perm.indexOf(undefined)] = 1;
-  const others = [...OTHER_EDGES];
+  const others = [...NON_CROSS_EDGES];
   const edges: Orbit = {
     perm: perm.map((edge) => edge ?? others.shift()!),
     ori,
   };
   return randomCube(rng, {
     start: { corners: SOLVED.corners, edges },
-    corners: { permute: SOLVED.corners.perm, orient: SOLVED.corners.perm },
-    edges: { permute: OTHER_EDGES, orient: OTHER_EDGES },
+    corners: free(ALL_CORNERS),
+    edges: free(NON_CROSS_EDGES),
   });
 }
 
