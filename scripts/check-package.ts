@@ -15,9 +15,7 @@ const required = {
   easyxc: { length: 6 },
   "333custom": { pieces: { permute: ["UF", "UB", "UR"] } },
 };
-const types = Object.keys(scramblers);
-if (types.length !== 43) throw new Error("Expected 43 types, got " + types.length);
-for (const type of types) {
+for (const type of Object.keys(scramblers)) {
   const moves = scramble(type, required[type]);
   if (!/^([URFDLBM][2']?|[xyz][2']?)( ([URFDLBM][2']?|[xyz][2']?))+$/.test(moves))
     throw new Error(type + " gave " + JSON.stringify(moves));

@@ -365,27 +365,28 @@ describe("scramble('333custom')", () => {
 });
 
 describe("options", () => {
-  test("neutrality is only accepted by types with a solved step to recolour", () => {
-    const neutral = Object.keys(scramblers).filter((type) => {
+  test("neutrality is accepted by all types but those without a solved step to recolour", () => {
+    const required: Partial<Record<ScrambleType, object>> = {
+      "333custom": { pieces: { orient: ["UF", "UB"] } },
+      easyc: { length: 4 },
+      easyxc: { length: 6 },
+    };
+    const fixed = (Object.keys(scramblers) as ScrambleType[]).filter((type) => {
       try {
         // Deliberately bypasses the types, which the next test checks.
         const options: object = { neutrality: "full", rng: seeded(19) };
-        scramble(type as ScrambleType, options);
-        return true;
-      } catch (error) {
-        const reason = String(error);
-        expect(reason).toMatch(/neutrality|pieces|length/);
+        scramble(type, { ...options, ...required[type] } as never);
         return false;
+      } catch (error) {
+        expect(String(error)).toContain('Unsupported option "neutrality"');
+        return true;
       }
     });
-    expect(neutral.sort()).toEqual(
+    expect(fixed.sort()).toEqual(
       [
-        ...["2gll", "ell", "eocross", "eoline", "f2l", "ll", "zzll"],
-        ...["oll", "pll", "coll", "cll", "cmll"],
-        ...["lsll2", "zbls", "eols", "wvls", "vls"],
-        ...["zbll", "zbllx2", "ttll"],
-        ...["sbrx", "lse", "mt3qb", "mteole"],
-        ...["mttdr", "mt6cp", "mtl5ep", "mtcdrll"],
+        ...(["333", "333fm", "333custom", "edges", "corners"] as const),
+        ...(["2gen", "2genl", "half", "roux"] as const),
+        ...(["3gen_F", "3gen_L", "RrU", "333drud"] as const),
       ].sort(),
     );
   });
