@@ -1,5 +1,5 @@
 /** Scrambles that always have the same number of moves, for puzzles small enough to search. */
-import { groupSampler, type Perm } from "./groups";
+import { compose, groupSampler, type Perm } from "./groups";
 import { lazyScrambler, redraw } from "./options";
 import type { Rng } from "./random";
 import { powersOf, wordSearch } from "./words";
@@ -17,6 +17,13 @@ interface Puzzle {
   length: number;
   /** A state must need at least this many moves. */
   minimum: number;
+  /** Other states to leave out, given what each move does. */
+  isTooEasy?: (state: Perm, moves: readonly Perm[]) => boolean;
+  /**
+   * Turns of the whole puzzle, if nobody can tell how it is held. It is then enough that a state has a scramble of
+   * the right length when held in one of these ways.
+   */
+  rotations?: () => readonly Perm[];
   /** Random moves to put at the end, which no other move can do the work of. They count towards the minimum. */
   ending?: (rng: Rng) => string[];
 }
@@ -28,21 +35,32 @@ export const fixedLengthScrambler = ({
   length,
   minimum,
   ending = () => [],
+  isTooEasy = () => false,
+  rotations = () => [],
 }: Puzzle) =>
   lazyScrambler(() => {
     const moves = powersOf(turns());
-    const sample = groupSampler(moves.map(({ perm }) => perm));
+    const perms = moves.map(({ perm }) => perm);
+    const sample = groupSampler(perms);
     const { ofLength, isCloserThan } = wordSearch(moves, views);
+    const ways = rotations();
+    function scrambleOf(state: Perm, rng: Rng): string[] {
+      for (const exactly of [length, length + 1])
+        for (const held of [state, ...ways.map((way) => compose(state, way))]) {
+          const found = ofLength(held, exactly, rng);
+          if (found) return found;
+        }
+      throw new Error("A state has no scramble of the fixed length");
+    }
     return (rng) => {
       const { state, end } = redraw((r) => {
         const state = sample(r);
         const end = ending(r);
-        return isCloserThan(state, minimum - end.length)
+        return isTooEasy(state, perms) ||
+          isCloserThan(state, minimum - end.length)
           ? undefined
           : { state, end };
       }, rng);
-      const scramble =
-        ofLength(state, length, rng) ?? ofLength(state, length + 1, rng)!;
-      return [...scramble, ...end];
+      return [...scrambleOf(state, rng), ...end];
     };
   });

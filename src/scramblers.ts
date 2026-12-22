@@ -9,6 +9,7 @@ import { scrambleClock } from "./clock";
 import { scrambleMinx } from "./minx";
 import * as smallCuboids from "./small-cuboids";
 import * as sliding from "./sliding";
+import * as cornerTurning from "./corner-turning";
 import { scrambleSkewb } from "./skewb";
 import { scramblePyram } from "./pyram";
 import { scrambleSq1 } from "./sq1";
@@ -74,6 +75,9 @@ export const scramblers = {
   "223": { scramble: smallCuboids.scramble223 },
   "8puzzle": { scramble: sliding.scramble8puzzle },
   "15puzzle": { scramble: sliding.scramble15puzzle },
+  ivy: { scramble: cornerTurning.scrambleIvy },
+  dino: { scramble: cornerTurning.scrambleDino },
+  redi: { scramble: cornerTurning.scrambleRedi },
   "222": { scramble: scramble222 },
   clock: { scramble: scrambleClock },
   minx: { scramble: scrambleMinx },

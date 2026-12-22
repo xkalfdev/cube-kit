@@ -36,7 +36,7 @@ export const powersOf = (turns: Readonly<Record<string, Perm>>): Move[] =>
   });
 
 /** What the moves do to a few points, with every reachable arrangement of them numbered. Solved is 0. */
-interface Projection {
+export interface Projection {
   index(perm: Perm): number;
   /** `next[index * moves.length + m]` is the arrangement after move `m`. */
   readonly next: Uint32Array;
@@ -44,7 +44,7 @@ interface Projection {
   readonly distance: Uint8Array;
 }
 
-function project(
+export function project(
   moves: readonly Move[],
   points: readonly number[],
 ): Projection {

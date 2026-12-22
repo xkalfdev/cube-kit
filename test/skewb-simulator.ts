@@ -19,7 +19,7 @@ export const dot = (a: Vector, b: Vector) =>
   a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** Rotates `v` 120 degrees clockwise as seen by someone looking at the corner `n` from outside. */
-const turnClockwise = (v: Vector, n: Vector): Vector => {
+export const turnClockwise = (v: Vector, n: Vector): Vector => {
   const along = dot(v, n);
   return [
     (n[0] * along - v[0] - (n[1] * v[2] - n[2] * v[1])) / 2,
@@ -28,7 +28,7 @@ const turnClockwise = (v: Vector, n: Vector): Vector => {
   ];
 };
 
-const DIRECTIONS = [-1, 1].flatMap((s): Vector[] => [
+export const DIRECTIONS = [-1, 1].flatMap((s): Vector[] => [
   [s, 0, 0],
   [0, s, 0],
   [0, 0, s],

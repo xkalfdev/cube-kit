@@ -1,15 +1,15 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { scramble, scramblers } from "../src/index";
+import { scramble } from "../src/index";
 import {
   count,
   expectFrequency,
   expectUniform,
-  inFreshProcess,
   isOdd,
   scripted,
   seeded,
   times,
 } from "./helpers";
+import { testOptionsAndTables } from "./small-puzzles";
 
 /** A simulator that shares nothing with the package: the tiles as text, row by row, with a dot for no tile. */
 const solvedOf = (size: number) =>
@@ -122,29 +122,7 @@ describe.each([
     expect(puzzles.every((puzzle) => isSolvable(puzzle, size))).toBe(true);
   });
 
-  test("the same seed gives the same scramble, and takes no option but rng", () => {
-    const from = (seed: number) => scramble(type, { rng: seeded(seed) });
-    expect(from(3)).toBe(from(3));
-    expect(from(3)).not.toBe(from(4));
-    expect(() => scramblers[type].scramble({ size: 3 } as never)).toThrow(
-      /Unsupported option "size".*rng/,
-    );
-  });
-
-  test("builds its own tables on the first call only", () => {
-    const [onImport, first, again, cube3] = inFreshProcess(`
-      const added = (type) => {
-        const before = bytes();
-        cubeKit.scramble(type, { rng: Math.random });
-        return bytes() - before;
-      };
-      return [bytes(), added("${type}"), added("${type}"), added("333")];
-    `) as number[];
-    expect(onImport).toBe(0);
-    expect(first).toBeGreaterThan(0);
-    expect(again).toBe(0);
-    expect(cube3).toBeGreaterThan(1_000_000);
-  });
+  testOptionsAndTables(type);
 });
 
 test("8puzzle: states are evenly spread, and scrambles as short as possible", () => {

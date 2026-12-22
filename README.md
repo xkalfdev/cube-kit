@@ -119,15 +119,18 @@ These types take only `rng`.
 
 These puzzles have no official events. Their types also take only `rng`, and have no [images](#images).
 
-| Type                             | What the scramble gives                                                         | Notation                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves                                             | As for `666`, with wide moves up to half of the layers, such as `4Rw`               |
-| `233`                            | 2x3x3, held flat: 25 random moves                                               | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                |
-| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves                                   | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides |
-| `133`                            | 1x3x3, held flat: any state at least 2 moves from solved, all equally likely    | 8 or 9 half turns: `R2`, `L2`, `F2`, `B2`                                           |
-| `223`                            | 2x2x3, held upright: any state at least 2 moves from solved, all equally likely | Exactly 14 moves of U and D, and the half turns `R2` and `F2`                       |
-| `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely   | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                     |
-| `15puzzle`                       | 15 puzzle: as for `8puzzle`                                                     | At most 71 moves, usually 40 to 54. [Details](#sliding-puzzles)                     |
+| Type                             | What the scramble gives                                                         | Notation                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves                                             | As for `666`, with wide moves up to half of the layers, such as `4Rw`                                 |
+| `233`                            | 2x3x3, held flat: 25 random moves                                               | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                                  |
+| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves                                   | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides                   |
+| `133`                            | 1x3x3, held flat: any state at least 2 moves from solved, all equally likely    | 8 or 9 half turns: `R2`, `L2`, `F2`, `B2`                                                             |
+| `223`                            | 2x2x3, held upright: any state at least 2 moves from solved, all equally likely | Exactly 14 moves of U and D, and the half turns `R2` and `F2`                                         |
+| `ivy`                            | Ivy Cube: any state at least 2 moves from solved, all equally likely            | Exactly 8 moves of R, L, D and B. [Details](#ivy-cube-dino-cube-and-redi-cube)                        |
+| `dino`                           | Dino Cube: any state at least 2 moves from solved, all equally likely           | Exactly 11 moves around its 8 corners. [Details](#ivy-cube-dino-cube-and-redi-cube)                   |
+| `redi`                           | Redi Cube: any state at least 2 moves from solved, all equally likely           | At most 24 moves around its 8 corners, usually 15 to 20. [Details](#ivy-cube-dino-cube-and-redi-cube) |
+| `8puzzle`                        | 8 puzzle: any solvable state at least 2 moves from solved, all equally likely   | Such as `D2 R U`, at most 24 moves. [Details](#sliding-puzzles)                                       |
+| `15puzzle`                       | 15 puzzle: as for `8puzzle`                                                     | At most 71 moves, usually 38 to 55. [Details](#sliding-puzzles)                                       |
 
 #### Clock
 
@@ -167,6 +170,14 @@ Hold the puzzle so that the front of the middle layer has its narrow part on the
 - `(X,Y)` turns the top layer by X times 30 degrees and the bottom layer by Y times 30 degrees, each clockwise as seen when facing it. X and Y are from -5 to 6; a negative number turns the other way.
 - `/` turns the right half of the puzzle by 180 degrees. It is always possible when the scramble gets to it, and also at the end.
 - All states that the table describes are equally likely. `(X,Y)` counts as one move and `/` as another. Most scrambles have 21 to 25 moves; they are short, but not always as short as possible.
+
+#### Ivy Cube, Dino Cube and Redi Cube
+
+Hold the puzzle with one face on top (U) and one in front (F). Each move turns a corner and what moves along with it by 120 degrees, clockwise as seen from outside that corner. `R'` and so on go the other way.
+
+- **Dino Cube and Redi Cube:** the capital letters are the upper corners and the small ones the lower corners, going around the puzzle: `F` and `f` on the front right, `L` and `l` on the front left, `B` and `b` on the back left, `R` and `r` on the back right.
+- **Ivy Cube:** only four corners turn. Hold it so that these are the upper back right (`R`), the upper front left (`L`), the lower front right (`D`) and the lower back left (`B`).
+- A Dino Cube can also be solved as the mirror image of its usual colours. Its scrambles are at least 2 moves from either.
 
 #### Sliding puzzles
 

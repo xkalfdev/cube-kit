@@ -14,4 +14,5 @@ export * from "./scramblers";
 export * from "./skewb";
 export * from "./small-cuboids";
 export * from "./sliding";
+export * from "./corner-turning";
 export * from "./sq1";

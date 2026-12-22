@@ -13,6 +13,41 @@ import { searchStates } from "./search";
 
 type Puzzle = readonly number[];
 
+const makerOf =
+  (type: ScrambleType) =>
+  (rng: () => number): string =>
+    scramble(type, { rng } as never);
+
+/** What holds for each puzzle that takes only `rng`. To be called where its tests are described. */
+export function testOptionsAndTables(type: ScrambleType) {
+  const make = makerOf(type);
+  test("the same seed gives the same scramble, and different seeds differ", () => {
+    expect(make(seeded(3))).toBe(make(seeded(3)));
+    expect(make(seeded(3))).not.toBe(make(seeded(5)));
+  });
+
+  test("takes no option but rng", () => {
+    expect(() =>
+      scramblers[type].scramble({ neutrality: "y" } as never),
+    ).toThrow(/Unsupported option "neutrality".*rng/);
+  });
+
+  test("builds its own tables on the first call only, and never those of the 3x3x3", () => {
+    const [onImport, first, again, cube3] = inFreshProcess(`
+        const added = (type) => {
+          const before = bytes();
+          cubeKit.scramble(type, { rng: Math.random });
+          return bytes() - before;
+        };
+        return [bytes(), added("${type}"), added("${type}"), added("333")];
+      `) as number[];
+    expect(onImport).toBe(0);
+    expect(first).toBeGreaterThan(0);
+    expect(again).toBe(0);
+    expect(cube3).toBeGreaterThan(1_000_000);
+  });
+}
+
 /** Compares the scrambles of a puzzle with an enumeration of all its states. */
 export function testSmallPuzzle({
   type,
@@ -37,7 +72,7 @@ export function testSmallPuzzle({
   isTooEasy?: (puzzle: Puzzle) => boolean;
 }) {
   const samples = 50_000;
-  const make = (rng: () => number): string => scramble(type, { rng } as never);
+  const make = makerOf(type);
   const solved = [...moves.values()][0]!.map((_, i) => i);
   const apply = (sequence: string) =>
     sequence
@@ -45,6 +80,7 @@ export function testSmallPuzzle({
       .reduce<Puzzle>((p, move) => moves.get(move)!.map((i) => p[i]!), solved);
 
   describe(`scramble('${type}')`, () => {
+    testOptionsAndTables(type);
     let distances: Uint8Array;
     let scrambles: string[];
     let states: number[];
@@ -109,32 +145,6 @@ export function testSmallPuzzle({
       const first = new Map<string, number>();
       for (const moves of scrambles) tally(first, moves.split(" ")[0]!);
       expect([...first.keys()].sort()).toEqual([...moves.keys()].sort());
-    });
-
-    test("the same seed gives the same scramble, and different seeds differ", () => {
-      expect(make(seeded(3))).toBe(make(seeded(3)));
-      expect(make(seeded(3))).not.toBe(make(seeded(5)));
-    });
-
-    test("takes no option but rng", () => {
-      expect(() =>
-        scramblers[type].scramble({ neutrality: "y" } as never),
-      ).toThrow(/Unsupported option "neutrality".*rng/);
-    });
-
-    test("builds its own tables on the first call only, and never those of the 3x3x3", () => {
-      const [onImport, first, again, cube3] = inFreshProcess(`
-        const added = (type) => {
-          const before = bytes();
-          cubeKit.scramble(type, { rng: Math.random });
-          return bytes() - before;
-        };
-        return [bytes(), added("${type}"), added("${type}"), added("333")];
-      `) as number[];
-      expect(onImport).toBe(0);
-      expect(first).toBeGreaterThan(0);
-      expect(again).toBe(0);
-      expect(cube3).toBeGreaterThan(1_000_000);
     });
   });
 }
