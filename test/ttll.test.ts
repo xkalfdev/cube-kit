@@ -1,11 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { scramble, scramblers, ttllCases } from "../src/index";
-import { FACE_TURNS, hasRedundantTurn, scripted, seeded } from "./helpers";
+import {
+  FACE_TURNS,
+  hasRedundantTurn,
+  isOdd,
+  isSolvedBy,
+  permutations,
+  scripted,
+  seeded,
+} from "./helpers";
 import { sameCase, viewOf } from "./last-layer";
 import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
-
-const AUF = ["", "U", "U2", "U'"];
-const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 
 /**
  * The pieces in the U layer clockwise from the front right corner, with the slot's corner (4) and what is in the
@@ -37,18 +42,6 @@ function stateOf(cube: Cube): State {
     edges: numbers(edges).slice(0, 4),
   };
 }
-
-const permutations = (items: number[]): number[][] =>
-  items.length === 0
-    ? [[]]
-    : items.flatMap((first) =>
-        permutations(items.filter((i) => i !== first)).map((rest) => [
-          first,
-          ...rest,
-        ]),
-      );
-const isOdd = (perm: number[]) =>
-  perm.flatMap((a, i) => perm.slice(i).filter((b) => b < a)).length % 2 === 1;
 
 /** Every state that fits the definition. */
 const ALL_STATES = permutations([0, 1, 2, 3, 4]).flatMap((corners) =>
@@ -168,12 +161,7 @@ describe("requesting a TTLL case", () => {
       for (let i = 0; i < 120; i++) {
         const cube = apply(scramble("ttll", { cases: [known], rng }));
         states.add(fingerprint(cube));
-        const solved = AUF.some((turn) =>
-          SOLVED_UP_TO_AUF.includes(
-            fingerprint(apply(`${turn} ${solves}`, cube)),
-          ),
-        );
-        expect(solved).toBe(true);
+        expect(isSolvedBy(solves, cube)).toBe(true);
       }
       expect(states.size).toBe(16);
     }

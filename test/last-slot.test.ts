@@ -30,6 +30,7 @@ import {
   VLS_ALGORITHMS,
   WV_ALGORITHMS,
 } from "./last-slot-algorithms";
+import { TURNED_OVER } from "./last-layer";
 import {
   apply,
   colourAt,
@@ -78,11 +79,6 @@ const stickerAt = (cube: Cube, [position, face]: Place) => {
       String(s.position) === String(position) &&
       String(s.normal) === String(outward),
   )!;
-};
-
-/** Turning the cube over sideways puts the last layer, which is on U, on the colour D. */
-const TURNED_OVER: Record<string, string> = {
-  ...{ U: "D", D: "U", R: "L", L: "R", F: "F", B: "B" },
 };
 
 /** What a diagram has to show of a cube: the stickers that `matters` picks, and grey for the others. */

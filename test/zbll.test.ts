@@ -17,14 +17,17 @@ import {
   hasRedundantTurn,
   inverse,
   isF2lSolved,
+  isOdd,
+  isSolvedBy,
+  permutations,
   scripted,
+  SOLVED_UP_TO_AUF,
   seeded,
   times,
 } from "./helpers";
 import { reachable, sameCase, viewMove, viewOf } from "./last-layer";
 import { apply, fingerprint, pieces, SOLVED, type Cube } from "./simulator";
 
-const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 const SOLVED_VIEW = viewOf(SOLVED);
 
 /** All last layers with oriented edges: what these algorithms, which keep the edges oriented, lead to. */
@@ -97,26 +100,9 @@ const ALGORITHMS: [algorithm: string, name: ZbllCaseName][] = [
   [PLL_ALGORITHMS.Ua, "Ua"],
 ];
 
-const isSolvedBy = (algorithm: string, cube: Cube): boolean =>
-  AUF.some((turn) =>
-    SOLVED_UP_TO_AUF.includes(fingerprint(apply(`${turn} ${algorithm}`, cube))),
-  );
-
 /** The corner set in a name, or nothing for a PLL name. */
 const setOf = (name: string) =>
   Object.keys(SETS).find((set) => name.startsWith(`${set} `));
-
-const permutations = (items: number[]): number[][] =>
-  items.length === 0
-    ? [[]]
-    : items.flatMap((first) =>
-        permutations(items.filter((i) => i !== first)).map((rest) => [
-          first,
-          ...rest,
-        ]),
-      );
-const isOdd = (perm: number[]) =>
-  perm.flatMap((a, i) => perm.slice(i).filter((b) => b < a)).length % 2 === 1;
 
 /** Every legal order of the pieces in a set, in the digits and the order that `ZbllCaseName` documents. */
 const ORDERS = permutations([1, 2, 3]).flatMap((three) =>

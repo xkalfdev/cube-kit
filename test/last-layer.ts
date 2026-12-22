@@ -19,7 +19,7 @@ const PLACES: readonly (readonly [Position, face: string])[] = [
 ];
 
 /** A solved cube turned over sideways swaps U with D and R with L. */
-const TURNED_OVER: Record<string, string> = {
+export const TURNED_OVER: Record<string, string> = {
   ...{ U: "D", D: "U", R: "L", L: "R", F: "F", B: "B" },
 };
 

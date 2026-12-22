@@ -18,8 +18,10 @@ import {
   inverse,
   isOddPermutation,
   seeded,
+  SOLVED_UP_TO_AUF,
   twistSum,
 } from "./helpers";
+import { viewOf } from "./last-layer";
 import { apply, colourAt, fingerprint, pieces, type Cube } from "./simulator";
 
 /**
@@ -70,36 +72,11 @@ const ALGORITHMS = new Map<string, string>([
   ["solved", ""],
 ]);
 
-/** Where each corner sticker of a diagram is on the cube: its place in the diagram, position and face. */
-const CORNER_STICKERS: [number, [number, number, number], string][] = [
-  [0, [-1, 1, -1], "U"],
-  [2, [1, 1, -1], "U"],
-  [6, [-1, 1, 1], "U"],
-  [8, [1, 1, 1], "U"],
-  // The outer two of each side, left to right as seen when facing it.
-  [9, [-1, 1, 1], "F"],
-  [11, [1, 1, 1], "F"],
-  [12, [1, 1, 1], "R"],
-  [14, [1, 1, -1], "R"],
-  [15, [1, 1, -1], "B"],
-  [17, [-1, 1, -1], "B"],
-  [18, [-1, 1, -1], "L"],
-  [20, [-1, 1, 1], "L"],
-];
+/** The corner stickers in a diagram: those of the top face, then the outer two of each side. */
+const CORNER_PLACES = [0, 2, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20];
 
 const cornersOf = (diagram: string): string =>
-  CORNER_STICKERS.map(([place]) => diagram.charAt(place)).join("");
-
-/** The U corners as a diagram colours them: a cube turned over sideways swaps U with D and R with L. */
-const viewOf = (cube: Cube): string =>
-  CORNER_STICKERS.map(
-    ([, position, face]) =>
-      ({ U: "D", D: "U", R: "L", L: "R", F: "F", B: "B" })[
-        colourAt(cube, position, face)
-      ],
-  ).join("");
-
-const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
+  CORNER_PLACES.map((place) => diagram.charAt(place)).join("");
 
 /** Every view of each case, from its algorithm: U can be turned before and after. */
 const VIEWS = new Map(
@@ -108,7 +85,7 @@ const VIEWS = new Map(
     new Set(
       AUF.flatMap((before) =>
         AUF.map((after) =>
-          viewOf(apply(`${before} ${inverse(algorithm)} ${after}`)),
+          cornersOf(viewOf(apply(`${before} ${inverse(algorithm)} ${after}`))),
         ),
       ),
     ),
@@ -133,7 +110,7 @@ const EDGES = {
 /** Reads the case and edges off a cube, or gives nothing if it isn't a state of this type. */
 function read(type: CornerType, cube: Cube) {
   // The case is judged against the blocks, as the cube is held, wherever the centres are.
-  const view = viewOf(cube);
+  const view = cornersOf(viewOf(cube));
   let offset = 0;
   while (
     colourAt(cube, [0, 1, 0], "U") !== "U" ||

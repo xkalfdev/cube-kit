@@ -16,77 +16,25 @@ import {
   FACE_TURNS,
   hasRedundantTurn,
   isF2lSolved,
+  isSolvedBy,
   seeded,
   SINGLE_TURNS,
+  SOLVED_UP_TO_AUF,
   times,
 } from "./helpers";
-import { apply, colourAt, fingerprint, SOLVED, type Cube } from "./simulator";
+import { sameCase, turnU, viewOf } from "./last-layer";
+import { apply, fingerprint, SOLVED } from "./simulator";
 
-const SOLVED_UP_TO_AUF = AUF.map((turn) => fingerprint(apply(turn)));
 const SOLVED_VIEW = "DDDDDDDDDFFFLLLBBBRRR";
-
-/** Where each sticker of a last-layer diagram is on a cube, and the face it is on. */
-const STICKERS: [position: [number, number, number], face: string][] = [
-  ...[-1, 0, 1].flatMap((z) =>
-    [-1, 0, 1].map((x): [[number, number, number], string] => [[x, 1, z], "U"]),
-  ),
-  // Left to right as seen when facing each side.
-  ...[-1, 0, 1].map((x): [[number, number, number], string] => [
-    [x, 1, 1],
-    "F",
-  ]),
-  ...[1, 0, -1].map((z): [[number, number, number], string] => [
-    [1, 1, z],
-    "R",
-  ]),
-  ...[1, 0, -1].map((x): [[number, number, number], string] => [
-    [x, 1, -1],
-    "B",
-  ]),
-  ...[-1, 0, 1].map((z): [[number, number, number], string] => [
-    [-1, 1, z],
-    "L",
-  ]),
-];
-
-/** The last layer in the format of a diagram: a cube turned over sideways swaps U with D and R with L. */
-const viewOf = (cube: Cube): string =>
-  STICKERS.map(
-    ([position, face]) =>
-      ({ U: "D", D: "U", R: "L", L: "R", F: "F", B: "B" })[
-        colourAt(cube, position, face)
-      ],
-  ).join("");
 
 const grey = (view: string) => view.replace(/[^D]/g, "G");
 
-/** The diagram after a U turn: every sticker moves on, keeping its colour. */
-const turnU = (view: string): string =>
-  [
-    ...[6, 3, 0, 7, 4, 1, 8, 5, 2],
-    ...[12, 13, 14, 15, 16, 17, 18, 19, 20, 9, 10, 11],
-  ]
-    .map((from) => view.charAt(from))
-    .join("");
-
-/** The diagram if U had been turned first: every last-layer piece is replaced by the next one round. */
-const nextPieces = (view: string): string =>
-  view.replace(/[FLBR]/g, (colour) =>
-    "FLBR".charAt(("FLBR".indexOf(colour) + 1) % 4),
-  );
-
-const fourTimes = (view: string, step: (view: string) => string): string[] => {
-  const views = [view];
-  for (let i = 0; i < 3; i++) views.push(step(views[i]!));
-  return views;
-};
-
-/** Every diagram that shows the same case. */
-const sameCase = (view: string): Set<string> =>
-  new Set(fourTimes(view, turnU).flatMap((v) => fourTimes(v, nextPieces)));
-
 /** What is left of a view when a turn of U afterwards is ignored. */
-const upToAuf = (view: string) => fourTimes(view, turnU).sort()[0]!;
+const upToAuf = (view: string) => {
+  const views = [view];
+  for (let i = 0; i < 3; i++) views.push(turnU(views[i]!));
+  return views.sort()[0]!;
+};
 
 const ollOf = new Map(
   ollCases.flatMap(({ name, diagram }) =>
@@ -216,12 +164,7 @@ describe("requesting a case", () => {
         expect(fingerprint(cube)).not.toBe(fingerprint(SOLVED));
         expect(sameCase(diagram)).toContain(viewOf(cube));
         angles.add(upToAuf(viewOf(cube)));
-        const solved = AUF.some((turn) =>
-          SOLVED_UP_TO_AUF.includes(
-            fingerprint(apply(`${turn} ${PLL_ALGORITHMS[name]}`, cube)),
-          ),
-        );
-        expect(solved).toBe(true);
+        expect(isSolvedBy(PLL_ALGORITHMS[name], cube)).toBe(true);
       }
       expect(angles.size).toBe(weight);
     },

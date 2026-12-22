@@ -94,6 +94,29 @@ export const inverse = (moves: string): string =>
 /** Every turn of the U layer, none included. */
 export const AUF = ["", "U", "U2", "U'"];
 
+/** The solved cube after each of those, as fingerprints. */
+export const SOLVED_UP_TO_AUF: readonly string[] = AUF.map((turn) =>
+  fingerprint(apply(turn)),
+);
+
+/** Whether `algorithm` solves the cube from some angle, up to AUF. */
+export const isSolvedBy = (algorithm: string, cube: Cube): boolean =>
+  AUF.some((turn) =>
+    SOLVED_UP_TO_AUF.includes(fingerprint(apply(`${turn} ${algorithm}`, cube))),
+  );
+
+export const permutations = (items: number[]): number[][] =>
+  items.length === 0
+    ? [[]]
+    : items.flatMap((first) =>
+        permutations(items.filter((i) => i !== first)).map((rest) => [
+          first,
+          ...rest,
+        ]),
+      );
+export const isOdd = (perm: number[]): boolean =>
+  perm.flatMap((a, i) => perm.slice(i).filter((b) => b < a)).length % 2 === 1;
+
 /** The cubes a single face turn away from solved, as fingerprints. */
 export const SINGLE_TURNS: ReadonlySet<string> = new Set(
   [..."URFDLB"].flatMap((face) =>
