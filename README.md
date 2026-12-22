@@ -26,6 +26,7 @@ scramble("333custom", {
 | `f2l`, `ll`, `ell`, `zzll`, `2gll`, `eoline`, `eocross`                 | `neutrality`: `"none"` (default), `"y"`, `"yz"` or `"full"`          |
 | `sbrx`, `lse`, `mt3qb`, `mteole`, `mttdr`, `mt6cp`, `mtl5ep`, `mtcdrll` | `neutrality`, as above                                               |
 | `oll`, `pll`, `coll`, `cll`, `cmll`                                     | `neutrality` and `cases`: the names to choose from, by their weights |
+| `lsll2`, `zbls`, `eols`, `wvls`, `vls`                                  | `neutrality` and `cases`, as above                                   |
 
 The Roux types `sbrx`, `cmll` and `lse` offset the M slice at random, and the Mehta types `mt3qb` and `mteole` the middle layer. Their scrambles can therefore end with a rotation of the whole cube, such as `x'`.
 
@@ -39,6 +40,12 @@ also have arrows. They are in `scramblers.oll.cases` and `scramblers.pll.cases` 
 - The corners of `adjacent`, `diagonal` and `solved` are already oriented.
 
 Number 1 is always the case that can be solved with only R and U. Algorithm sheets number the cases of a group in different ways, so go by the diagram when comparing.
+
+The last-slot types have cases too:
+
+- `f2lCases`, for `lsll2` and `zbls`: `"1"` to `"41"` as numbered by [SpeedCubeDB](https://www.speedcubedb.com/a/3x3/F2L), and `"solved"`. `eolsCases` has the 21 of them whose slot edge is oriented. Their diagrams are 27 stickers: the U, F and R faces, in reading order.
+- `wvlsCases`: hold the pair at UF and UFL, ready for `R U' R'`. The letters are the faces where the corners ULB, UBR and URF show the last-layer colour, so `"UUU"` has all three oriented.
+- `vlsCases`: the same names, followed by the sides of the flipped edges, if any. `"LUR-LB"` is `"LUR"` with UL and UB flipped.
 
 The first call also builds the solver's tables, which takes a few hundred milliseconds.
 

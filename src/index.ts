@@ -1,5 +1,11 @@
 export type { Case } from "./cases";
 export { cllCases, collCases, type CornerCaseName } from "./corner-cases";
+export {
+  eolsCases,
+  f2lCases,
+  type EolsCaseName,
+  type F2lCaseName,
+} from "./f2l";
 export { ollCases, type OllCaseName } from "./oll";
 export { pllCases, type PllCase, type PllCaseName } from "./pll";
 export type { Rng } from "./random";
@@ -17,9 +23,11 @@ export {
   scrambleEll,
   scrambleEocross,
   scrambleEoline,
+  scrambleEols,
   scrambleF2l,
   scrambleLl,
   scrambleLse,
+  scrambleLsll2,
   scrambleMt3qb,
   scrambleMt6cp,
   scrambleMtcdrll,
@@ -30,6 +38,9 @@ export {
   scramblePll,
   scramblers,
   scrambleSbrx,
+  scrambleVls,
+  scrambleWvls,
+  scrambleZbls,
   scrambleZzll,
   type CaseOptions,
   type CustomOptions,
@@ -41,3 +52,9 @@ export {
   type ScrambleOptions,
   type ScrambleType,
 } from "./scramblers";
+export {
+  vlsCases,
+  wvlsCases,
+  type VlsCaseName,
+  type WvlsCaseName,
+} from "./vls";

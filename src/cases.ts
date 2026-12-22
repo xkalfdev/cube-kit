@@ -16,6 +16,8 @@ export interface Case<Name extends string = string> {
    *
    * Letters are the colours of the faces on a solved cube and `G` is grey, for stickers that don't matter. The
    * last layer has colour `D`, so with F in front the right side is `L`: the cube is turned over sideways.
+   *
+   * F2L cases show three whole faces instead; see `f2lCases`.
    */
   readonly diagram: string;
 }
@@ -55,7 +57,7 @@ export const countViews = (cube: Cube, draw: (cube: Cube) => string): number =>
   ).size;
 
 /** Where in a diagram the stickers of each U position are: the U sticker first, then clockwise. */
-const STICKERS = {
+export const STICKERS = {
   corners: [
     [8, 12, 11],
     [6, 9, 20],

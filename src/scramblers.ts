@@ -9,6 +9,7 @@ import {
   type Cube,
 } from "./cube";
 import { rotationLike, withOffset, type Draw } from "./offsets";
+import { EOLS_STATES, eolsCases, F2L_STATES, f2lCases } from "./f2l";
 import { OLL_STATES, ollCases } from "./oll";
 import { PLL_STATES, pllCases } from "./pll";
 import { cryptoRng, randomInt, type Rng } from "./random";
@@ -24,6 +25,7 @@ import {
 } from "./roux-mehta";
 import { FACES, generate } from "./solver";
 import { getTables } from "./tables";
+import { VLS_STATES, vlsCases, WVLS_STATES, wvlsCases } from "./vls";
 
 /** Options every scramble type accepts. */
 export interface ScrambleOptions {
@@ -397,6 +399,33 @@ export const scrambleCmll = caseScrambler(
   "M",
 );
 
+/** `lsll2`: three slots solved, the last pair follows the case, last layer random. */
+export const scrambleLsll2 = caseScrambler(F2L_STATES, {
+  corners: free(U_LAYER),
+  edges: free(U_LAYER),
+});
+
+/** `zbls`: the same states as `lsll2`, named for practising ZBLS. */
+export const scrambleZbls = scrambleLsll2;
+
+/** `eols`: as `lsll2`, with all edges oriented. */
+export const scrambleEols = caseScrambler(EOLS_STATES, {
+  corners: free(U_LAYER),
+  edges: { permute: U_LAYER },
+});
+
+/** `wvls`: all edges oriented, the last pair joined above its slot, the other U corners twisted by the case. */
+export const scrambleWvls = caseScrambler(WVLS_STATES, {
+  corners: { permute: U_LAYER },
+  edges: { permute: U_LAYER },
+});
+
+/** `vls`: as `wvls`, with the other U edges flipped by the case as well. */
+export const scrambleVls = caseScrambler(VLS_STATES, {
+  corners: { permute: U_LAYER },
+  edges: { permute: U_LAYER },
+});
+
 /** Every scramble type, keyed by name. Types with cases list them. */
 export const scramblers = {
   "333": { scramble: scramble333 },
@@ -424,6 +453,11 @@ export const scramblers = {
   coll: { scramble: scrambleColl, cases: collCases },
   cll: { scramble: scrambleCll, cases: cllCases },
   cmll: { scramble: scrambleCmll, cases: cllCases },
+  lsll2: { scramble: scrambleLsll2, cases: f2lCases },
+  zbls: { scramble: scrambleZbls, cases: f2lCases },
+  eols: { scramble: scrambleEols, cases: eolsCases },
+  wvls: { scramble: scrambleWvls, cases: wvlsCases },
+  vls: { scramble: scrambleVls, cases: vlsCases },
 } as const;
 
 export type ScrambleType = keyof typeof scramblers;
