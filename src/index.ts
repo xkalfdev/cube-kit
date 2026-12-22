@@ -12,4 +12,5 @@ export type { ScrambleOptions } from "./options";
 export type { Rng } from "./random";
 export * from "./scramblers";
 export * from "./skewb";
+export * from "./small-cuboids";
 export * from "./sq1";

@@ -5,8 +5,16 @@
  */
 import { readMoves, type Puzzle } from "./puzzle";
 import type { Drawing, Point } from "./svg";
-
-export type Vector = readonly [x: number, y: number, z: number];
+import {
+  add,
+  along,
+  cross,
+  dot,
+  rotate,
+  scale,
+  unit,
+  type Vector,
+} from "../vectors";
 
 /** One sticker, wherever it is now. */
 export interface Sticker<Face extends string> {
@@ -36,28 +44,11 @@ export interface NetFace {
   readonly middle: Point;
 }
 
-export const dot = (a: Vector, b: Vector): number =>
-  a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-const cross = (a: Vector, b: Vector): Vector => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-
 const middleOf = (corners: readonly Vector[]): Vector => {
   const mean = (axis: 0 | 1 | 2) =>
     corners.reduce((sum, corner) => sum + corner[axis], 0) / corners.length;
   return [mean(0), mean(1), mean(2)];
 };
-
-/** Rotates `v` about `axis`, clockwise by `angle` in radians. */
-function rotate(v: Vector, axis: Vector, angle: number): Vector {
-  // Rodrigues' formula, for which clockwise is negative.
-  const [cos, sin] = [Math.cos(angle), Math.sin(-angle)];
-  const along = dot(v, axis) * (1 - cos);
-  return add(scale(v, cos), scale(cross(axis, v), sin), scale(axis, along));
-}
 
 const turn = <Face extends string>(
   stickers: readonly Sticker<Face>[],
@@ -73,19 +64,6 @@ const turn = <Face extends string>(
         }
       : sticker,
   );
-
-export const scale = (v: Vector, by: number): Vector => [
-  v[0] * by,
-  v[1] * by,
-  v[2] * by,
-];
-export const add = (...vectors: Vector[]): Vector =>
-  vectors.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
-export const unit = (v: Vector): Vector => scale(v, 1 / Math.sqrt(dot(v, v)));
-
-/** The direction of length 1 along a face that comes closest to `towards`. */
-export const along = (normal: Vector, towards: Vector): Vector =>
-  unit(add(towards, scale(normal, -dot(normal, towards))));
 
 /** A face in the net, turned so that what is `towards` something in space is in the direction `image` in the net. */
 export function placeFace(

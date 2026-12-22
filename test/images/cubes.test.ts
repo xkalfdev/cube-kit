@@ -199,6 +199,7 @@ const OTHER_PUZZLES = ["clock", "minx", "pyram", "skewb", "sq1"];
 /** Those that have no images. */
 const NOT_DRAWN = [
   ...["888", "999", "101010", "111111", "233", "334", "335", "336", "337"],
+  ...["133", "223"],
 ] as const;
 const CUBES = Object.keys(scramblers).filter(
   (type) => ![...OTHER_PUZZLES, ...NOT_DRAWN].includes(type),

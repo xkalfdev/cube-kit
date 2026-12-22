@@ -1,15 +1,13 @@
 /** The Pyraminx. The edges of its stickers are 1 long. */
 import type { Puzzle } from "./puzzle";
 import {
-  add,
   placeFace,
-  scale,
   solid,
   type NetFace,
   type Sticker,
   type Turn,
-  type Vector,
 } from "./solid";
+import { add, scale, type Vector } from "../vectors";
 import type { Point } from "./svg";
 
 /** How many stickers a side has. */

@@ -7,6 +7,7 @@ import * as bigCubes from "./big-cubes";
 import * as blindfolded from "./blindfolded";
 import { scrambleClock } from "./clock";
 import { scrambleMinx } from "./minx";
+import * as smallCuboids from "./small-cuboids";
 import { scrambleSkewb } from "./skewb";
 import { scramblePyram } from "./pyram";
 import { scrambleSq1 } from "./sq1";
@@ -68,6 +69,8 @@ export const scramblers = {
   "335": { scramble: bigCubes.scramble335 },
   "336": { scramble: bigCubes.scramble336 },
   "337": { scramble: bigCubes.scramble337 },
+  "133": { scramble: smallCuboids.scramble133 },
+  "223": { scramble: smallCuboids.scramble223 },
   "222": { scramble: scramble222 },
   clock: { scramble: scrambleClock },
   minx: { scramble: scrambleMinx },

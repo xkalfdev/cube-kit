@@ -1,17 +1,13 @@
 /** The Megaminx. */
 import type { Puzzle } from "./puzzle";
 import {
-  add,
-  along,
-  dot,
   placeFace,
-  scale,
   solid,
   type NetFace,
   type Sticker,
   type Turn,
-  type Vector,
 } from "./solid";
+import { add, along, dot, scale, type Vector } from "../vectors";
 import type { Point } from "./svg";
 
 /** From the middle of a face to its sides, and to the cuts along them. */

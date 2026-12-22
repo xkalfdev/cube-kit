@@ -10,7 +10,10 @@ interface Puzzle {
   turns: () => Readonly<Record<string, Perm>>;
   /** The points to follow while searching. See `wordSearch`. */
   views: readonly (readonly number[])[];
-  /** Every state that is far enough from solved must have a scramble of exactly this many moves. */
+  /**
+   * Every state that is far enough from solved must have a scramble of exactly this many moves, or of one more if each
+   * move changes a parity.
+   */
   length: number;
   /** A state must need at least this many moves. */
   minimum: number;
@@ -38,6 +41,8 @@ export const fixedLengthScrambler = ({
           ? undefined
           : { state, end };
       }, rng);
-      return [...ofLength(state, length, rng)!, ...end];
+      const scramble =
+        ofLength(state, length, rng) ?? ofLength(state, length + 1, rng)!;
+      return [...scramble, ...end];
     };
   });

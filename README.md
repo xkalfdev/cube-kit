@@ -119,11 +119,13 @@ These types take only `rng`.
 
 These puzzles have no official events. Their types also take only `rng`, and have no [images](#images).
 
-| Type                             | What the scramble gives                       | Notation                                                                            |
-| -------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves           | As for `666`, with wide moves up to half of the layers, such as `4Rw`               |
-| `233`                            | 2x3x3, held flat: 25 random moves             | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                |
-| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides |
+| Type                             | What the scramble gives                                                         | Notation                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `888`, `999`, `101010`, `111111` | 8x8x8 to 11x11x11: 120 random moves                                             | As for `666`, with wide moves up to half of the layers, such as `4Rw`               |
+| `233`                            | 2x3x3, held flat: 25 random moves                                               | `U`, `U2`, `U'`, and half turns of the sides: `R2`, `L2`, `F2`, `B2`                |
+| `334`, `335`, `336`, `337`       | 3x3x4 to 3x3x7, held upright: 40 random moves                                   | Turns of U and D, also wide ones such as `Uw` or `3Dw`, and half turns of the sides |
+| `133`                            | 1x3x3, held flat: any state at least 2 moves from solved, all equally likely    | 8 or 9 half turns: `R2`, `L2`, `F2`, `B2`                                           |
+| `223`                            | 2x2x3, held upright: any state at least 2 moves from solved, all equally likely | Exactly 14 moves of U and D, and the half turns `R2` and `F2`                       |
 
 #### Clock
 
