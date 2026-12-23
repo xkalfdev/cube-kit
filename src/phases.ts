@@ -172,7 +172,11 @@ function phaseSolver(all: readonly Move[], phase: Phase) {
       (min, start) => Math.min(min, start.path.length + start.distance),
       Infinity,
     );
-    for (let length = least; ; length++)
+    // If all of them have solved this phase already, there is nothing to look for beyond that.
+    const most = starts.every(({ distance }) => distance === 0)
+      ? Math.max(...starts.map((start) => start.path.length))
+      : Infinity;
+    for (let length = least; length <= most; length++)
       for (const start of starts) {
         const left = length - start.path.length;
         if (start.distance > left || (start.distance === 0 && left > 0))
@@ -183,6 +187,7 @@ function phaseSolver(all: readonly Move[], phase: Phase) {
         if (search(left, moves.indexOf(path.at(-1)!), 0)) finish();
         if (found.length >= wanted) return found;
       }
+    return found;
   };
 }
 

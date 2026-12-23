@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
 import { count, expectUniform, permutations, seeded, times } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 import { at } from "./search";
 import { DIRECTIONS, dot, turnClockwise, type Vector } from "./skewb-simulator";
 import { testOptionsAndTables, testSmallPuzzle } from "./small-puzzles";
@@ -103,7 +104,7 @@ describe("scramble('dino')", () => {
   let reached: Uint8Array;
   let puzzles: Puzzle[];
   let scrambles: string[];
-  beforeAll(() => {
+  beforeAll(async () => {
     // The moves that leave the last edge in place.
     const turns = [...MOVES.values()]
       .map((move) => edgesOf(move))
@@ -146,8 +147,7 @@ describe("scramble('dino')", () => {
       }
     }
 
-    const rng = seeded(27);
-    scrambles = times(8000, () => scramble("dino", { rng }));
+    scrambles = await manyScrambles("dino", 8004, 27);
     puzzles = scrambles.map(apply);
   }, 180_000);
 

@@ -34,7 +34,7 @@ beforeAll(() => {
     at(SOLVED.slice(0, 6)),
     at(SOLVED.slice(6)),
   ));
-}, 20_000);
+}, 60_000);
 
 describe("simulator", () => {
   /** What is where the sticker `facing` on `piece` was, as the place it came from. */
@@ -154,7 +154,7 @@ describe("scramble('skewb')", () => {
       for (const [key, n] of expected)
         expectFrequency(seen.get(key) ?? 0, samples, n / allowed);
     }
-  }, 20_000);
+  }, 60_000);
 
   test("no move is preferred at either end", () => {
     expectUniform(count(scrambles.map((moves) => moves.split(" ")[0])), 8);

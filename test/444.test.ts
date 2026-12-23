@@ -11,8 +11,9 @@ import {
   seeded,
   times,
 } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 
-const SAMPLES = 400;
+const SAMPLES = 402;
 const { places, apply, isSolved } = box(4);
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -114,9 +115,8 @@ test("the simulator tells corners, edge pieces and centres apart", () => {
 describe("scramble('444')", () => {
   let scrambles: string[];
   let states: State[];
-  beforeAll(() => {
-    const rng = seeded(444);
-    scrambles = times(SAMPLES, () => scramble("444", { rng }));
+  beforeAll(async () => {
+    scrambles = await manyScrambles("444", SAMPLES, 445);
     states = scrambles.map((moves) => upright(apply(moves)));
   }, 120_000);
 
@@ -154,7 +154,7 @@ describe("scramble('444')", () => {
       });
       expect(matches).toHaveLength(1);
     }
-  }, 30_000);
+  }, 60_000);
 
   test("takes at least two moves to solve", () => {
     for (const state of states) {

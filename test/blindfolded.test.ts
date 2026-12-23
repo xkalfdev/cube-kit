@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
 import { box } from "./box-simulator";
-import { count, expectUniform, isOdd, seeded, times } from "./helpers";
+import { count, expectUniform, isOdd, seeded } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 
 const AXES = ["UD", "RL", "FB"];
 const axisOf = (move: string) =>
@@ -41,7 +42,7 @@ for (const { type, size, wide, samples, body: normal } of [
     type: "444bf",
     size: 4,
     wide: "3",
-    samples: 200,
+    samples: 240,
     body: /^([URFDLB]|[URF]w)[2']?( ([URFDLB]|[URF]w)[2']?){30,54}$/,
   },
   {
@@ -54,9 +55,9 @@ for (const { type, size, wide, samples, body: normal } of [
 ] as const) {
   describe(`scramble('${type}')`, () => {
     let parts: [body: string, end: string][];
-    beforeAll(() => {
-      const rng = seeded(23);
-      parts = times(samples, () => split(scramble(type, { rng }), wide));
+    beforeAll(async () => {
+      const scrambles = await manyScrambles(type, samples, 23);
+      parts = scrambles.map((moves) => split(moves, wide));
     }, 120_000);
 
     test("is a normal scramble with at most two wide moves after it", () => {
@@ -94,14 +95,13 @@ for (const { type, size, wide, samples, body: normal } of [
   });
 }
 
-test("the state of 333bf is random whatever the orientation", () => {
+test("the state of 333bf is random whatever the orientation", async () => {
   const { places, apply } = box(3);
   const corners = [
     ...places.keys().filter((i) => places[i]!.position.every((x) => x !== 0)),
   ];
-  const rng = seeded(24);
-  const seen = times(4800, () => {
-    const moves = scramble("333bf", { rng });
+  const scrambles = await manyScrambles("333bf", 4800, 24);
+  const seen = scrambles.map((moves) => {
     const [, end] = split(moves, "");
     const state = apply(moves);
     // How the corner stickers lie, as seen from the middles of the faces.
