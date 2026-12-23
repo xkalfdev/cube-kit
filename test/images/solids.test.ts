@@ -99,53 +99,64 @@ describe("pyram", () => {
 });
 
 describe("skewb", () => {
-  const COLUMNS = {
-    // The direction a sticker faces, where its face is, and which ways are right and down there.
-    "0,1,0": { fill: "#ffffff", at: [1, 0], right: [1, 0, 0], down: [0, 0, 1] },
+  /**
+   * By the direction a sticker faces: where the middle of its face is, and which ways right and down are there. The net
+   * shows U, F and R in 3D, with L, B and D folded out. In `at`, x and y are in halves of a side.
+   */
+  const h = Math.sqrt(3) / 2;
+  const [LEFT, RIGHT] = [
+    { x: [h, 1 / 2], y: [0, 1] },
+    { x: [h, -1 / 2], y: [0, 1] },
+  ];
+  const FACES: Record<
+    string,
+    {
+      fill: string;
+      at: number[];
+      right: skewb.Vector;
+      down: skewb.Vector;
+      net: { x: number[]; y: number[] };
+    }
+  > = {
+    "0,1,0": {
+      ...{ fill: "#ffffff", at: [0, -1] },
+      ...{ right: [1, 0, 0], down: [0, 0, 1] },
+      net: { x: [h, 1 / 2], y: [-h, 1 / 2] },
+    },
     "-1,0,0": {
-      fill: "#ff8000",
-      at: [0, 1],
-      right: [0, 0, 1],
-      down: [0, -1, 0],
+      ...{ fill: "#ff8800", at: [-3 * h, -1 / 2] },
+      ...{ right: [0, 0, 1], down: [0, -1, 0], net: LEFT },
     },
     "0,0,1": {
-      fill: "#00ff00",
-      at: [1, 1],
-      right: [1, 0, 0],
-      down: [0, -1, 0],
+      ...{ fill: "#00ff00", at: [-h, 1 / 2] },
+      ...{ right: [1, 0, 0], down: [0, -1, 0], net: LEFT },
     },
     "1,0,0": {
-      fill: "#ff0000",
-      at: [2, 1],
-      right: [0, 0, -1],
-      down: [0, -1, 0],
+      ...{ fill: "#ff0000", at: [h, 1 / 2] },
+      ...{ right: [0, 0, -1], down: [0, -1, 0], net: RIGHT },
     },
     "0,0,-1": {
-      fill: "#0000ff",
-      at: [3, 1],
-      right: [-1, 0, 0],
-      down: [0, -1, 0],
+      ...{ fill: "#0000ff", at: [3 * h, -1 / 2] },
+      ...{ right: [-1, 0, 0], down: [0, -1, 0], net: RIGHT },
     },
     "0,-1,0": {
-      fill: "#ffff00",
-      at: [1, 2],
-      right: [1, 0, 0],
-      down: [0, 0, -1],
+      ...{ fill: "#ffff00", at: [-h, 5 / 2] },
+      ...{ right: [1, 0, 0], down: [0, 0, -1], net: LEFT },
     },
-  } as const;
+  };
   const faceOf = (facing: skewb.Vector) =>
-    COLUMNS[facing.map((n) => n + 0).join() as keyof typeof COLUMNS];
+    FACES[facing.map((n) => n + 0).join()]!;
 
   function expected(moves: string): Spot[] {
     const puzzle = skewb.apply(moves);
     return skewb.PLACES.map(({ piece, facing }, i) => {
-      const { at, right, down } = faceOf(facing);
+      const { at, right, down, net } = faceOf(facing);
       const isCentre = piece.filter((n) => n !== 0).length === 1;
       const along = (way: skewb.Vector) =>
         isCentre ? 0 : (skewb.dot(piece, way) * 2) / 3;
       return {
-        x: 2 * at[0] + along(right),
-        y: 2 * at[1] + along(down),
+        x: at[0]! + along(right) * net.x[0]! + along(down) * net.y[0]!,
+        y: at[1]! + along(right) * net.x[1]! + along(down) * net.y[1]!,
         fill: faceOf(skewb.PLACES[puzzle[i]!]!.facing).fill,
       };
     });
@@ -187,13 +198,12 @@ describe("skewb", () => {
 });
 
 describe("minx", () => {
-  /** Those of official WCA scramble images. */
   const FILLS: Record<minx.Face, string> = {
-    ...{ U: "#ffffff", F: "#006600", R: "#dd0000", BR: "#0000b3" },
-    ...{ BL: "#ffcc00", L: "#8a1aff", D: "#999999", DR: "#ffffb3" },
-    ...{ DBR: "#ff99ff", B: "#71e600", DBL: "#ff8433", DL: "#88ddff" },
+    ...{ U: "#ffffff", F: "#006600", R: "#dd0000", BR: "#0000bb" },
+    ...{ BL: "#ffcc00", L: "#8811ff", D: "#999999", DR: "#ffffbb" },
+    ...{ DBR: "#ff99ff", B: "#77ee00", DBL: "#ff8833", DL: "#88ddff" },
   };
-  /** The two flowers: the middle face and those around it, clockwise from the one at the bottom. */
+  /** The two flowers: the middle face and those around it, clockwise from F at the bottom and B at the top. */
   const FLOWERS: [minx.Face, minx.Face[]][] = [
     ["U", ["F", "L", "BL", "BR", "R"]],
     ["D", ["B", "DBL", "DL", "DR", "DBR"]],
@@ -206,9 +216,11 @@ describe("minx", () => {
 
   /** Every face: the middle, and its neighbours clockwise with the direction of the first. The apothem is 1. */
   const NET = FLOWERS.flatMap(([middle, petals], flower) => {
-    const x = flower * 6.4;
+    const [x, y] = [flower * 5.93, flower * 0.64];
+    // D is upside down.
+    const from = flower * 2.5;
     return [
-      { face: middle, x, y: 0, around: petals, first: 0 },
+      { face: middle, x, y, around: petals, first: from },
       ...petals.map((face, i) => {
         const [before, after] = [petals.at(i - 1)!, petals[(i + 1) % 5]!];
         const outer = (next: minx.Face) =>
@@ -219,12 +231,12 @@ describe("minx", () => {
               minx.adjacent(other, face) &&
               minx.adjacent(other, next),
           )!;
-        const at = step(i, 2);
+        const at = step(from + i, 2);
         return {
-          ...{ face, x: x + at.x, y: at.y },
+          ...{ face, x: x + at.x, y: y + at.y },
           around: [middle, before, outer(before), outer(after), after],
           // Back to the middle of the flower.
-          first: i + 2.5,
+          first: from + i + 2.5,
         };
       }),
     ];

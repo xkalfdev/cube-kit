@@ -12,7 +12,7 @@ import type { Point } from "./svg";
 
 /** From the middle of a face to its sides, and to the cuts along them. */
 const APOTHEM = 2;
-const CUT = 1.1;
+const CUT = 1;
 
 /** From the middle of the puzzle to its faces, which are at an angle with a cosine of 1 / sqrt(5) to each other. */
 const RADIUS = (APOTHEM * (Math.sqrt(5) + 1)) / 2;
@@ -23,14 +23,14 @@ const COLOURS = {
   U: "#ffffff",
   F: "#006600",
   R: "#dd0000",
-  BR: "#0000b3",
+  BR: "#0000bb",
   BL: "#ffcc00",
-  L: "#8a1aff",
+  L: "#8811ff",
   D: "#999999",
-  B: "#71e600",
-  DBL: "#ff8433",
+  B: "#77ee00",
+  DBL: "#ff8833",
   DL: "#88ddff",
-  DR: "#ffffb3",
+  DR: "#ffffbb",
   DBR: "#ff99ff",
 };
 type Face = keyof typeof COLOURS;
@@ -98,31 +98,34 @@ function stickers(): Sticker<Face>[] {
   });
 }
 
-/** Two flowers: U with F below it, and D with B below it. */
+/** Two flowers: U with F below it, and D with B above it. */
 const PETALS = {
   U: ["F", "L", "BL", "BR", "R"],
   D: ["B", "DBL", "DL", "DR", "DBR"],
 } as const;
 /** Between the middles of two faces of a flower, with some space between them. */
-const APART = 2 * APOTHEM * 1.05;
-/** Between the middles of the flowers. */
-const FLOWERS_APART = 6.5 * APOTHEM;
+const APART = 2 * APOTHEM * 1.04;
+/** Where the middle of each flower is. D is upside down, so that its petals fit between those of U. */
+const FLOWERS = [
+  { at: [0, 0], down: 1 },
+  { at: [5.93 * APOTHEM, 0.64 * APOTHEM], down: -1 },
+] as const;
 
 function faces(): NetFace[] {
   const normals = dodecahedron();
   return (["U", "D"] as const).flatMap((middle, flower) => {
-    const x = flower * FLOWERS_APART;
+    const { at, down } = FLOWERS[flower]!;
     return [
-      placeFace(normals[middle], normals[PETALS[middle][0]], [0, 1], [x, 0]),
+      placeFace(normals[middle], normals[PETALS[middle][0]], [0, down], at),
       ...PETALS[middle].map((petal, i) => {
-        // Clockwise from the bottom.
+        // Clockwise from the bottom, or from the top if upside down.
         const angle = (i * 2 * Math.PI) / 5;
-        const out: Point = [-Math.sin(angle), Math.cos(angle)];
+        const out: Point = [-Math.sin(angle) * down, Math.cos(angle) * down];
         return placeFace(
           normals[petal],
           normals[middle],
           [-out[0], -out[1]],
-          [x + out[0] * APART, out[1] * APART],
+          [at[0] + out[0] * APART, at[1] + out[1] * APART],
         );
       }),
     ];
@@ -152,6 +155,7 @@ export const minx = (): Puzzle<Face, "net" | "3d"> =>
   solid({
     name: "Megaminx",
     colours: COLOURS,
+    line: 0.06,
     ...{ stickers, read },
     allowed: "Use R++, R--, D++, D--, U and U'",
     net: () => ({

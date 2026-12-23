@@ -370,26 +370,27 @@ It draws all [3x3x3](#3x3x3) types and those of the WCA puzzles, but not the uno
 
 The puzzle is drawn as it is held after the scramble, including any rotation at the end:
 
-| Puzzle   | The net                                                                                                                                                | Names of the colours                                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| Cubes    | L, F, R and B in a row, with U above F and D below it                                                                                                  | `U`, `R`, `F`, `D`, `L`, `B`                                                          |
-| Skewb    | As a cube, with F on the front left and R on the front right                                                                                           | As for cubes                                                                          |
-| Pyraminx | F in the middle, with L and R (the faces on the left and right) next to it and D below it                                                              | `F`, `R`, `L`, `D`                                                                    |
-| Megaminx | U and the faces around it, with F below it; then D and those around it, with B below it                                                                | `U`, `F`, `R`, `BR`, `BL`, `L`, `D`, `DR`, `DBR`, `B`, `DBL`, `DL`                    |
-| Square-1 | The top with its front side at the bottom, and below it the front of the middle layer; then the bottom, seen from below with its front side at the top | As for cubes                                                                          |
-| Clock    | The side in front, with its pins down; then the back, as seen from there                                                                               | `front`, `frontDial`, `frontHand`, `back`, `backDial`, `backHand`, `pinUp`, `pinDown` |
+| Puzzle   | The net                                                                                                                                                                      | Names of the colours                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Cubes    | L, F, R and B in a row, with U above F and D below it                                                                                                                        | `U`, `R`, `F`, `D`, `L`, `B`                                       |
+| Skewb    | U, F on the left and R on the right as seen from the corner between them; then L next to F, B next to R and D below F                                                        | As for cubes                                                       |
+| Pyraminx | F in the middle, with L and R (the faces on the left and right) next to it and D below it                                                                                    | `F`, `R`, `L`, `D`                                                 |
+| Megaminx | U and the faces around it, with F below it; then D and those around it, upside down with B above it                                                                          | `U`, `F`, `R`, `BR`, `BL`, `L`, `D`, `DR`, `DBR`, `B`, `DBL`, `DL` |
+| Square-1 | The top with its front side at the bottom; then the bottom, seen from below with its front side at the top. Both have the front of the middle layer next to their front side | As for cubes                                                       |
+| Clock    | The side in front, with its pins down; then the back, as seen from there                                                                                                     | `frontDial`, `backDial`, `hand`, `handOutline`, `pinUp`, `pinDown` |
 
 In 3D, you see U, F and R of a cube or Skewb, F and R of a Pyraminx, and U, F, R, BR, DR and DBR of a Megaminx.
 
-The names of a Clock's colours say which side was in front before the scramble. The dot at each dial marks 12 o'clock.
+`frontDial` and `backDial` are named after the side that was in front before the scramble.
 
-These are the default colours. Those of the faces are the ones of official scramble images:
+These are the default colours:
 
-- **Cubes and Skewb:** `U` `#ffffff`, `R` `#ff0000`, `F` `#00ff00`, `D` `#ffff00`, `L` `#ff8000`, `B` `#0000ff`
+- **Cubes:** `U` `#ffffff`, `R` `#ff0000`, `F` `#00dd00`, `D` `#ffff00`, `L` `#ffaa00`, `B` `#0000ff`
+- **Skewb:** `U` `#ffffff`, `R` `#ff0000`, `F` `#00ff00`, `D` `#ffff00`, `L` `#ff8800`, `B` `#0000ff`
 - **Pyraminx:** `F` `#00ff00`, `R` `#0000ff`, `L` `#ff0000`, `D` `#ffff00`
-- **Megaminx:** `U` `#ffffff`, `F` `#006600`, `R` `#dd0000`, `BR` `#0000b3`, `BL` `#ffcc00`, `L` `#8a1aff`, `D` `#999999`, `DR` `#ffffb3`, `DBR` `#ff99ff`, `B` `#71e600`, `DBL` `#ff8433`, `DL` `#88ddff`
-- **Square-1:** `U` `#ffff00`, `R` `#00ff00`, `F` `#ff0000`, `D` `#ffffff`, `L` `#0000ff`, `B` `#ff8000`
-- **Clock:** `front`, `frontHand` and `backDial` `#113366`; `back`, `backHand` and `frontDial` `#ccddee`; `pinUp` `#ffcc44`; `pinDown` `#446699`
+- **Megaminx:** `U` `#ffffff`, `F` `#006600`, `R` `#dd0000`, `BR` `#0000bb`, `BL` `#ffcc00`, `L` `#8811ff`, `D` `#999999`, `DR` `#ffffbb`, `DBR` `#ff99ff`, `B` `#77ee00`, `DBL` `#ff8833`, `DL` `#88ddff`
+- **Square-1:** `U` `#ffff00`, `R` `#00ff00`, `F` `#ff0000`, `D` `#ffffff`, `L` `#0000ff`, `B` `#ff8800`
+- **Clock:** `frontDial` `#55ccff`, `backDial` `#3377bb`, `hand` `#ffff00`, `handOutline` `#ff0000`, `pinUp` `#ffff00`, `pinDown` `#885500`
 
 To show an image on a page, add it to an element. That is safe with a scramble or colours from your users too:
 

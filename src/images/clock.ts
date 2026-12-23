@@ -4,34 +4,22 @@ import { readMoves, type Puzzle } from "./puzzle";
 import type { Point, Shape } from "./svg";
 
 const COLOURS = {
-  front: "#113366",
-  frontDial: "#ccddee",
-  frontHand: "#113366",
-  back: "#ccddee",
-  backDial: "#113366",
-  backHand: "#ccddee",
-  pinUp: "#ffcc44",
-  pinDown: "#446699",
+  frontDial: "#55ccff",
+  backDial: "#3377bb",
+  hand: "#ffff00",
+  handOutline: "#ff0000",
+  pinUp: "#ffff00",
+  pinDown: "#885500",
 };
 type Part = keyof typeof COLOURS;
 
 /** A dial has a radius of 1. */
-const DIALS_APART = 2.5;
-const HALF_WIDTH = 4;
-/** Room for the name of the side. */
-const FOOT = 1.2;
-const SIDES_APART = 2 * HALF_WIDTH + 0.5;
-
-const square = (from: Point, to: Point): Point[] => [
-  from,
-  [to[0], from[1]],
-  to,
-  [from[0], to[1]],
-];
+const DIALS_APART = 2.24;
+const SIDES_APART = 7.25;
 
 /** One side as seen from there, with its middle dial at `x`. `hours` are those of its dials in reading order. */
 function drawSide(
-  name: "front" | "back",
+  dial: "frontDial" | "backDial",
   hours: readonly number[],
   x: number,
   pins: "pinUp" | "pinDown",
@@ -41,43 +29,30 @@ function drawSide(
       x + ((i % 3) - 1) * DIALS_APART,
       (Math.floor(i / 3) - 1) * DIALS_APART,
     ];
-    /** A point by its hour and its distance from the middle. */
-    const at = (at: number, distance: number): Point => {
-      const angle = (at * Math.PI) / 6;
+    /** A point by its distance from the middle, and by how many hours it is past the hand. */
+    const at = (past: number, distance: number): Point => {
+      const angle = ((hour + past) * Math.PI) / 6;
       return [
         middle[0] + Math.sin(angle) * distance,
         middle[1] - Math.cos(angle) * distance,
       ];
     };
     return [
-      { colour: `${name}Dial`, middle, radius: 1 },
-      // 12 o'clock, just outside of the dial.
-      { colour: `${name}Dial`, middle: at(0, 1.17), radius: 0.1 },
+      { colour: dial, outline: "none", middle, radius: 1 },
       {
-        colour: `${name}Hand`,
-        points: [
-          at(hour, 0.85),
-          at(hour + 3, 0.2),
-          at(hour + 6, 0.25),
-          at(hour + 9, 0.2),
-        ],
+        colour: "hand",
+        outline: "handOutline",
+        points: [at(0, 0.87), at(3, 0.12), at(5, 0.1), at(7, 0.1), at(9, 0.12)],
       },
     ];
   });
   return [
-    {
-      colour: name,
-      points: square(
-        [x - HALF_WIDTH, -HALF_WIDTH],
-        [x + HALF_WIDTH, HALF_WIDTH + FOOT],
-      ),
-    },
     ...dials,
     ...[-1, 1].flatMap((right) =>
       [-1, 1].map((down): Shape<Part> => ({
         colour: pins,
         middle: [x + (right * DIALS_APART) / 2, (down * DIALS_APART) / 2],
-        radius: 0.3,
+        radius: 0.33,
       })),
     ),
   ];
@@ -113,20 +88,16 @@ export const clock = (): Puzzle<Part, "net"> => ({
         else turn(dials, { side, up: move.up }, move.hours);
       const show = (which: number, x: number, pins: "pinUp" | "pinDown") =>
         drawSide(
-          which === FRONT ? "front" : "back",
+          which === FRONT ? "frontDial" : "backDial",
           dials.slice(which * 9, which * 9 + 9),
           ...([x, pins] as const),
         );
-      const foot = HALF_WIDTH + FOOT / 3;
       return {
+        line: 0.04,
         // All pins are down on the side in front, so they stick out at the back.
         shapes: [
           ...show(side, 0, "pinDown"),
           ...show(1 - side, SIDES_APART, "pinUp"),
-        ],
-        texts: [
-          { text: "front", at: [0, foot] },
-          { text: "back", at: [SIDES_APART, foot] },
         ],
       };
     },
