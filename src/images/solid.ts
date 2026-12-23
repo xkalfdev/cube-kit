@@ -37,7 +37,10 @@ export interface Turn {
 export interface NetFace {
   /** Points out of the face. */
   readonly normal: Vector;
-  /** The directions in space that point to the right and down in the net. Both have length 1. */
+  /**
+   * How far right and down a point is in the net is its dot product with these. If the net shows the face as it is, they
+   * are the directions in space that point there, of length 1.
+   */
   readonly right: Vector;
   readonly down: Vector;
   /** Where the middle of the face is in the net. */
@@ -132,6 +135,7 @@ export const solid = <Face extends string>({
   read,
   allowed,
   net,
+  line,
   ...puzzle
 }: Pick<Puzzle<Face>, "name" | "colours"> & {
   stickers: () => readonly Sticker<Face>[];
@@ -139,6 +143,8 @@ export const solid = <Face extends string>({
   read: (move: string) => Turn | undefined;
   /** What to write instead of an unknown move. */
   allowed: string;
+  /** How wide the outlines are. */
+  line: number;
   /** Where the net shows each face, and what it says on them. */
   net: () => { faces: readonly NetFace[]; texts?: Drawing<Face>["texts"] };
 }): Puzzle<Face, "net" | "3d"> => {
@@ -151,9 +157,9 @@ export const solid = <Face extends string>({
     views: {
       net(scramble) {
         const { faces, texts } = net();
-        return { shapes: unfold(after(scramble), faces), texts };
+        return { line, shapes: unfold(after(scramble), faces), texts };
       },
-      "3d": (scramble) => ({ shapes: look(after(scramble)) }),
+      "3d": (scramble) => ({ line, shapes: look(after(scramble)) }),
     },
   };
 };

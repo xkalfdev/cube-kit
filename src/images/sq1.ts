@@ -1,4 +1,4 @@
-/** The Square-1: the top and bottom layer, each as seen when facing it, and the front of the middle layer. */
+/** The Square-1: the top and bottom layer, each as seen when facing it and with the front of the middle layer. */
 import {
   canSlash,
   isStart,
@@ -14,7 +14,7 @@ import type { Point, Shape } from "./svg";
 /** Half the width of the solved puzzle. */
 const HALF = 2;
 /** How much of a piece its sticker on top fills. The rest shows its sides. */
-const INNER = 0.75;
+const INNER = 2 / 3;
 /** From the middle of the front to the cut, as a part of `HALF`. */
 const CUT = Math.tan(Math.PI / 12);
 
@@ -26,10 +26,9 @@ const SIDES = [
 
 /** Where the middles of the layers are. The bottom one is right of the top one, with the front at the top. */
 const TOP: Point = [0, 0];
-const BOTTOM: Point = [HALF * 3.1, 0];
-/** The middle layer, below the front of the top one. */
-const MIDDLE_FROM = HALF * 1.6;
-const MIDDLE_TO = HALF * 2;
+const BOTTOM: Point = [HALF * 2.86, 0];
+/** How high the middle layer is. */
+const MIDDLE = HALF * 0.375;
 
 /** A layer whose first slot starts at `start` degrees, counter-clockwise from the right. */
 const layer = (
@@ -65,28 +64,38 @@ const layer = (
     ];
   });
 
-/** The front of the middle layer. The part right of the cut shows its back and right side once it is turned over. */
-function middle(isFlipped: boolean): Shape<CubeFace>[] {
+/**
+ * The front of the middle layer, along the front side of `beside`: that is below the top (1) and above the bottom (-1).
+ * The part right of the cut shows its back once it is turned over.
+ */
+function middle(
+  isFlipped: boolean,
+  beside: readonly Shape<CubeFace>[],
+  [x]: Point,
+  down: 1 | -1,
+): Shape<CubeFace>[] {
+  // A corner that sticks out at the front would cover it, so it moves out of the way.
+  const from = Math.max(
+    HALF,
+    ...beside.flatMap((shape) =>
+      "points" in shape ? shape.points.map(([, y]) => y * down) : [],
+    ),
+  );
+  const [near, far] = [from * down, (from + MIDDLE) * down];
   const strips: [CubeFace, number][] = [
     ["F", 1 - CUT],
-    ...(isFlipped
-      ? ([
-          // As seen from the front: the turned sides are at 30 and 60 degrees to it.
-          ["B", (1 - CUT) * Math.cos(Math.PI / 6)],
-          ["R", 2 * Math.cos(Math.PI / 3)],
-        ] as [CubeFace, number][])
-      : ([["F", 1 + CUT]] as [CubeFace, number][])),
+    isFlipped ? ["B", 1 - CUT] : ["F", 1 + CUT],
   ];
-  let from = -HALF;
+  let left = x - HALF;
   return strips.map(([colour, width]) => {
-    const to = from + width * HALF;
+    const right = left + width * HALF;
     const points: Point[] = [
-      [from, MIDDLE_FROM],
-      [to, MIDDLE_FROM],
-      [to, MIDDLE_TO],
-      [from, MIDDLE_TO],
+      [left, near],
+      [right, near],
+      [right, far],
+      [left, far],
     ];
-    from = to;
+    left = right;
     return { colour, points };
   });
 }
@@ -132,23 +141,27 @@ export const sq1 = (): Puzzle<keyof typeof FACES, "net"> => ({
     F: "#ff0000",
     D: "#ffffff",
     L: "#0000ff",
-    B: "#ff8000",
+    B: "#ff8800",
   },
   views: {
     net(scramble) {
       const { slots, isFlipped } = apply(scramble);
       // A corner can stick out this far in any direction.
       const reach = HALF * Math.SQRT2;
+      // The cut starts just left of the middle of the front, in both.
+      const top = layer(slots, 0, TOP, 255);
+      const bottom = layer(slots, 12, BOTTOM, 105);
       return {
+        line: 0.03,
         shapes: [
-          // The cut starts just left of the middle of the front, in both.
-          ...layer(slots, 0, TOP, 255),
-          ...layer(slots, 12, BOTTOM, 105),
-          ...middle(isFlipped),
+          ...top,
+          ...bottom,
+          ...middle(isFlipped, top, TOP, 1),
+          ...middle(isFlipped, bottom, BOTTOM, -1),
         ],
         box: [
-          [TOP[0] - reach, -reach],
-          [BOTTOM[0] + reach, MIDDLE_TO],
+          [TOP[0] - reach, -reach - MIDDLE],
+          [BOTTOM[0] + reach, reach + MIDDLE],
         ],
       };
     },

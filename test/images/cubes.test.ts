@@ -18,13 +18,13 @@ import {
   type Spot,
 } from "./svg";
 
-/** The colours of official WCA scramble images, by the face that has them when solved. */
+/** The default colours, by the face that has them when solved. */
 const LETTERS = {
   "#ffffff": "U",
   "#ff0000": "R",
-  "#00ff00": "F",
+  "#00dd00": "F",
   "#ffff00": "D",
-  "#ff8000": "L",
+  "#ffaa00": "L",
   "#0000ff": "B",
 };
 
@@ -374,7 +374,7 @@ describe("the SVG", () => {
   );
 
   test.each(SIZES)(
-    "%s: the viewBox just fits the stickers and their outlines",
+    "%s: the viewBox fits the stickers and their outlines, with little to spare",
     (type) => {
       const svg = drawScramble(type, "R U");
       const outline = Number(/stroke-width="([^"]*)"/.exec(svg)![1]);
@@ -385,10 +385,10 @@ describe("the SVG", () => {
         .map(Number) as [number, number, number, number];
       const corners = shapesOf(svg).flatMap((shape) => shape.corners);
       const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
-      expect(Math.min(...xs) - x).toBeCloseTo(outline / 2, 2);
-      expect(Math.min(...ys) - y).toBeCloseTo(outline / 2, 2);
-      expect(x + width - Math.max(...xs)).toBeCloseTo(outline / 2, 2);
-      expect(y + height - Math.max(...ys)).toBeCloseTo(outline / 2, 2);
+      expect(Math.min(...xs) - x).toBeCloseTo(outline, 2);
+      expect(Math.min(...ys) - y).toBeCloseTo(outline, 2);
+      expect(x + width - Math.max(...xs)).toBeCloseTo(outline, 2);
+      expect(y + height - Math.max(...ys)).toBeCloseTo(outline, 2);
     },
   );
 

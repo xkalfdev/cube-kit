@@ -55,7 +55,7 @@ function stickers(): Sticker<Face>[] {
 /** F points up. The other three are folded out from its sides, so that they point down. */
 function faces(): NetFace[] {
   /** From the middle of a face to the middles of those next to it, with some space between them. */
-  const apart = (SIDE / Math.sqrt(3)) * 1.1;
+  const apart = (SIDE / Math.sqrt(3)) * 1.14;
   const [x, y] = [(apart * Math.sqrt(3)) / 2, -apart / 2];
   const face = (missing: Corner, tip: Corner, points: 1 | -1, middle: Point) =>
     placeFace(scale(CORNERS[missing], -1), CORNERS[tip], [0, points], middle);
@@ -83,6 +83,7 @@ export const pyram = (): Puzzle<Face, "net" | "3d"> =>
   solid({
     name: "Pyraminx",
     colours: { F: "#00ff00", R: "#0000ff", D: "#ffff00", L: "#ff0000" },
+    line: 0.02,
     ...{ stickers, read },
     net: () => ({ faces: faces() }),
     allowed: "Use U, L, R and B, tips such as u, and ' as in U' or u'",

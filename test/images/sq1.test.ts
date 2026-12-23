@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { drawScramble, scramble } from "../../src/index";
 import { seeded, times } from "../helpers";
 import { apply, isCorner, PIECES, SOLVED } from "../sq1/simulator";
-import { overlaps, shapesOf, type Shape } from "./svg";
+import { overlaps, shapesOf, steps, type Shape } from "./svg";
 
-/** Those of official WCA scramble images, with yellow on top and red in front. */
+/** With yellow on top and red in front. */
 const FILLS: Record<string, string> = {
   ...{ U: "#ffff00", R: "#00ff00", F: "#ff0000" },
-  ...{ D: "#ffffff", L: "#0000ff", B: "#ff8000" },
+  ...{ D: "#ffffff", L: "#0000ff", B: "#ff8800" },
 };
 const SIDES: Record<string, number> = { R: 0, B: 90, L: 180, F: 270 };
 const mod360 = (angle: number) => ((angle % 360) + 360) % 360;
@@ -25,24 +25,14 @@ function read(svg: string) {
     .slice(0, 2)
     .map(([point]) => point.split(",").map(Number) as [number, number])
     .toSorted((a, b) => a[0] - b[0]);
-  const lowest = middles[0]![1];
-  const farthest = Math.max(
-    ...shapes
-      .filter(({ corners }) =>
-        corners.some((c) => String(c) === String(middles[0])),
-      )
-      .flatMap(({ corners }) =>
-        corners.map(([x, y]) => Math.hypot(x - middles[0]![0], y - lowest)),
-      ),
-  );
-  const isMiddle = ({ y }: Shape) => y > lowest + farthest * 1.35;
+  // Upright rectangles. The stickers of the layers have other shapes.
+  const isMiddle = ({ corners }: Shape) =>
+    [0, 1].every((axis) => steps(corners.map((c) => c[axis]!)).length === 2);
+  const isRight = ({ x }: Shape) => x > (middles[0]![0] + middles[1]![0]) / 2;
   const layers = middles.map(([x, y], i) =>
     shapes
       .filter((shape) => !isMiddle(shape))
-      .filter(
-        (shape) =>
-          shape.x > (middles[0]![0] + middles[1]![0]) / 2 === (i === 1),
-      )
+      .filter((shape) => isRight(shape) === (i === 1))
       .map((shape) => ({
         fill: shape.fill,
         inner: shape.corners.some(([cx, cy]) => cx === x && cy === y),
@@ -52,7 +42,14 @@ function read(svg: string) {
   );
   return {
     layers,
-    middle: shapes.filter(isMiddle).toSorted((a, b) => a.x - b.x),
+    /** The middle layer as shown with the top, and with the bottom. */
+    bars: [false, true].map((right) =>
+      shapes
+        .filter((shape) => isMiddle(shape) && isRight(shape) === right)
+        .toSorted((a, b) => a.x - b.x),
+    ),
+    /** The height of the middles of the layers. */
+    level: middles[0]![1],
   };
 }
 
@@ -106,31 +103,48 @@ describe("sq1", () => {
     }
   });
 
-  test("the middle layer below the top shows its front, whether it is square or not", () => {
+  test("the front of the middle layer is below the top and above the bottom, whether it is square or not", () => {
     for (const moves of SCRAMBLES) {
-      const { middle } = read(drawScramble("sq1", moves));
+      const { bars, level } = read(drawScramble("sq1", moves));
       const { flipped } = moves ? apply(moves) : SOLVED;
-      const colours = flipped ? ["F", "B", "R"] : ["F", "F"];
-      expect(middle.map(({ fill }) => fill)).toEqual(
-        colours.map((c) => FILLS[c]!),
-      );
-      const widths = middle.map(({ corners }) => {
-        const xs = corners.map(([x]) => x);
-        return Math.max(...xs) - Math.min(...xs);
-      });
-      // The part left of the cut is the narrow one, and turning the other half makes the layer stick out.
-      const cut = Math.tan(Math.PI / 12);
-      const right = flipped
-        ? 2 * Math.cos(Math.PI / 3) + (1 - cut) * Math.cos(Math.PI / 6)
-        : 1 + cut;
-      const ratio = widths.slice(1).reduce((a, b) => a + b) / widths[0]!;
-      expect(ratio).toBeCloseTo(right / (1 - cut), 1);
+      expect(bars[0]!.every(({ y }) => y > level)).toBe(true);
+      expect(bars[1]!.every(({ y }) => y < level)).toBe(true);
+      for (const bar of bars) {
+        expect(bar.map(({ fill }) => fill)).toEqual(
+          (flipped ? ["F", "B"] : ["F", "F"]).map((side) => FILLS[side]!),
+        );
+        const [left, right] = bar.map(({ corners }) => {
+          const xs = corners.map(([x]) => x);
+          return Math.max(...xs) - Math.min(...xs);
+        });
+        // The part left of the cut is the narrow one. The turned half shows its own narrow part.
+        const cut = Math.tan(Math.PI / 12);
+        expect(right! / left!).toBeCloseTo(
+          flipped ? 1 : (1 + cut) / (1 - cut),
+          1,
+        );
+      }
     }
   });
 
-  test("nothing overlaps", () => {
-    for (const moves of SCRAMBLES.slice(0, 15))
-      expect(overlaps(drawScramble("sq1", moves))).toBe(0);
+  test("nothing overlaps or leaves the image, also where a corner sticks out at the front", () => {
+    for (const moves of [
+      ...SCRAMBLES.slice(0, 15),
+      "(-2,0)",
+      "(2,2)",
+      "/ (1,-1)",
+    ]) {
+      const svg = drawScramble("sq1", moves);
+      expect(overlaps(svg)).toBe(0);
+      const [left, top, width, height] = /viewBox="([^"]*)"/
+        .exec(svg)![1]!
+        .split(" ")
+        .map(Number) as [number, number, number, number];
+      for (const [x, y] of shapesOf(svg).flatMap(({ corners }) => corners)) {
+        expect(x > left && x < left + width).toBe(true);
+        expect(y > top && y < top + height).toBe(true);
+      }
+    }
   });
 
   test("white space around and inside of a turn is optional", () => {

@@ -17,20 +17,19 @@ export type CubeFace = keyof typeof FACES;
 export const FACE_NAMES = Object.keys(FACES) as CubeFace[];
 
 /** The space between two faces of the net, as a part of their size. */
-const GAP = 0.1;
+const GAP = 0.11;
 
-/** Those of official WCA scramble images. */
-export const CUBE_COLOURS: Readonly<Record<CubeFace, string>> = {
+const COLOURS: Readonly<Record<CubeFace, string>> = {
   U: "#ffffff",
   R: "#ff0000",
-  F: "#00ff00",
+  F: "#00dd00",
   D: "#ffff00",
-  L: "#ff8000",
+  L: "#ffaa00",
   B: "#0000ff",
 };
 
 /** The net of a cube with faces of this size. */
-export const cubeNet = (size: number): NetFace[] =>
+const cubeNet = (size: number): NetFace[] =>
   FACE_NAMES.map((name) => {
     const { place, ...face } = FACES[name];
     const apart = size * (1 + GAP);
@@ -96,7 +95,8 @@ function allowed(layers: number): string {
 export const cube = (layers: number): Puzzle<CubeFace, "net" | "3d"> =>
   solid({
     name: `${layers}x${layers}x${layers} cube`,
-    colours: CUBE_COLOURS,
+    colours: COLOURS,
+    line: 0.035,
     stickers: () => solved(layers),
     net: () => ({ faces: cubeNet(layers) }),
     read: (move) => parse(move, layers),

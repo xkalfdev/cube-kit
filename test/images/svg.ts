@@ -12,7 +12,7 @@ export interface Shape {
 
 /** Every polygon of an image. */
 export const shapesOf = (svg: string): Shape[] =>
-  [...svg.matchAll(/<polygon points="([^"]*)" fill="([^"]*)" ?\/>/g)].map(
+  [...svg.matchAll(/<polygon points="([^"]*)" fill="([^"]*)"[^>]*>/g)].map(
     ([, points = "", fill = ""]) => {
       const corners = points
         .split(" ")
@@ -52,7 +52,7 @@ export function gridOf(svg: string, letters: Record<string, string>): string[] {
 export const circlesOf = (svg: string) =>
   [
     ...svg.matchAll(
-      /<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)" fill="([^"]*)" ?\/>/g,
+      /<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)" fill="([^"]*)"[^>]*>/g,
     ),
   ].map(([, x, y, radius, fill = ""]) => ({
     ...{ x: Number(x), y: Number(y), radius: Number(radius) },
