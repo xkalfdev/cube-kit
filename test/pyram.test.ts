@@ -36,7 +36,7 @@ beforeAll(() => {
     at(placesOf("edge")),
     at(placesOf("centre")),
   ));
-}, 20_000);
+}, 60_000);
 
 /** For each corner, the place of one sticker of its tip and those of all stickers of its centre. */
 const TIPS = NAMES.map((name) => {
@@ -132,7 +132,7 @@ describe("scramble('pyram')", () => {
     const rng = seeded(17);
     scrambles = times(samples, () => scramble("pyram", { rng }));
     puzzles = scrambles.map((moves) => apply(moves));
-  }, 20_000);
+  }, 60_000);
 
   test("is 11 moves of U, L, R and B, never the same corner twice in a row, and one for each turned tip", () => {
     for (const [i, moves] of scrambles.entries()) {

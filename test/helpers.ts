@@ -90,7 +90,12 @@ export function inFreshProcess(body: string): unknown {
     const cubeKit = await import(${JSON.stringify(import.meta.resolve("../src/index"))});
     console.log(JSON.stringify(await (async () => { ${body} })()));
   `;
-  const { stdout, stderr } = Bun.spawnSync([process.execPath, "-e", script]);
+  const { stdout, stderr, exitedDueToTimeout } = Bun.spawnSync(
+    [process.execPath, "-e", script],
+    // Nothing else can stop an endless loop.
+    { timeout: 100_000 },
+  );
+  if (exitedDueToTimeout) throw new Error("The process never finished");
   expect(stderr.toString()).toBe("");
   return JSON.parse(stdout.toString());
 }

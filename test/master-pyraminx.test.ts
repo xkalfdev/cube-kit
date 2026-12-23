@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
-import { count, expectUniform, seeded, times } from "./helpers";
+import { count, expectUniform, inFreshProcess, seeded, times } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 import { CORNERS, dot, NAMES, type Vector } from "./pyram-simulator";
 import { testOptionsAndTables } from "./small-puzzles";
 import { applyWith, movesOf, type Puzzle } from "./turns";
@@ -83,9 +84,8 @@ const TIPS = NAMES.map((name) => {
 describe("scramble('mpyram')", () => {
   let scrambles: string[];
   let puzzles: Puzzle[];
-  beforeAll(() => {
-    const rng = seeded(32);
-    scrambles = times(4000, () => scramble("mpyram", { rng }));
+  beforeAll(async () => {
+    scrambles = await manyScrambles("mpyram", 4002, 32);
     puzzles = scrambles.map(apply);
   }, 180_000);
 
@@ -120,6 +120,16 @@ describe("scramble('mpyram')", () => {
   test("draws again for a solved puzzle", () => {
     expect(() => scramble("mpyram", { rng: () => 0 })).toThrow(/unusable/);
   });
+
+  test("finishes if the state has the first phase solved already", () => {
+    // About 1 in 10,000 states do. These are the first draws that lead to one.
+    const draws = times(100, seeded(2477));
+    const moves = inFreshProcess(`
+      const draws = ${JSON.stringify(draws)};
+      return cubeKit.scramble("mpyram", { rng: () => draws.shift() });
+    `) as string;
+    expect(moves).toMatch(/^[ULRB]w?'?( [ULRB]w?'?)*( [ulrb]'?)*$/);
+  }, 120_000);
 
   test("states are evenly spread", () => {
     // Every way to turn the four pieces below the tips, and the tips against them.

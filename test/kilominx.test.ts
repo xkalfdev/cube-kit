@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
-import { count, expectUniform, seeded, times } from "./helpers";
+import { count, expectUniform } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 import {
   apply,
   colourAt,
@@ -57,9 +58,8 @@ function stateOf(moves: string) {
 describe("scramble('kilominx')", () => {
   let scrambles: string[];
   let states: ReturnType<typeof stateOf>[];
-  beforeAll(() => {
-    const rng = seeded(31);
-    scrambles = times(2000, () => scramble("kilominx", { rng }));
+  beforeAll(async () => {
+    scrambles = await manyScrambles("kilominx", 2004, 31);
     states = scrambles.map(stateOf);
   }, 180_000);
 

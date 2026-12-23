@@ -144,4 +144,4 @@ test("8puzzle: states are evenly spread, and scrambles as short as possible", ()
   for (const [distance, n] of count(distances.values()))
     if (distance >= 2)
       expectFrequency(seen.get(distance) ?? 0, scrambles.length, n / allowed);
-}, 30_000);
+}, 60_000);

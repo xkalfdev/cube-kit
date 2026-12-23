@@ -277,7 +277,7 @@ describe("zbllx2", () => {
     }
     expect(count(tops!)).toEqual(ONCE_PER_WEIGHT);
     expect(count(bottoms!)).toEqual(ONCE_PER_WEIGHT);
-  }, 20_000);
+  }, 60_000);
 
   test("picks from each list on its own, by weight", () => {
     const rng = seeded(75);

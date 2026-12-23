@@ -96,7 +96,7 @@ beforeAll(() => {
     (cube) => cube.map(cornerOf),
     (cube) => cube.map(isUpOrDown),
   ));
-}, 20_000);
+}, 60_000);
 
 describe("simulator", () => {
   test("known sequences have their known order", () => {
@@ -144,7 +144,7 @@ describe("scramble('222')", () => {
     const rng = seeded(16);
     scrambles = times(samples, () => scramble("222", { rng }));
     cubes = scrambles.map((moves) => apply(moves));
-  }, 20_000);
+  }, 60_000);
 
   test("is 11 moves of U, R and F, never the same face twice in a row", () => {
     for (const moves of scrambles) {

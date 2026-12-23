@@ -1,6 +1,6 @@
 {
   "name": "@xkalfdev/cube-kit",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Typed scrambles for all WCA puzzles and many unofficial ones, and 3x3x3 practice scrambles for CFOP, ZB, Roux, ZZ and Mehta steps and cases. Draws the official puzzles as SVG images",
   "keywords": [
     "rubiks-cube",
@@ -55,9 +55,10 @@
   "scripts": {
     "build": "rm -rf dist && bun build src/*.ts src/*/index.ts --root src --splitting --chunk-naming chunks/[hash].[ext] --outdir dist --dts",
     "typecheck": "bun check",
+    "test": "bun test --parallel --timeout=60000",
     "check-package": "bun scripts/check-package.ts",
     "prepack": "bun run build",
-    "prepublishOnly": "bun check && bun lint && bun fmt --check && bun test && bun run check-package"
+    "prepublishOnly": "bun check && bun lint && bun fmt --check && bun run test && bun run check-package"
   },
   "devDependencies": {
     "@types/bun": "latest",

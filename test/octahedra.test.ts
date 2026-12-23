@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { scramble } from "../src/index";
-import { count, expectUniform, seeded, times } from "./helpers";
+import { count, expectUniform } from "./helpers";
+import { manyScrambles } from "./many-scrambles";
 import { at } from "./search";
 import { DIRECTIONS, dot, type Vector } from "./skewb-simulator";
 import { testOptionsAndTables, testSmallPuzzle } from "./small-puzzles";
@@ -91,9 +92,8 @@ describe("scramble('fto')", () => {
 
   let scrambles: string[];
   let puzzles: Puzzle[];
-  beforeAll(() => {
-    const rng = seeded(30);
-    scrambles = times(240, () => scramble("fto", { rng }));
+  beforeAll(async () => {
+    scrambles = await manyScrambles("fto", 240, 30);
     puzzles = scrambles.map((moves) => hold(apply(moves)));
   }, 300_000);
 

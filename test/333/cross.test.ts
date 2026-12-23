@@ -332,4 +332,4 @@ test("the cross tables are built once, by the first scramble that needs them", (
   `) as number[];
   expect(first).toBeGreaterThan(100_000);
   expect(later).toEqual([0, 0]);
-}, 30_000);
+}, 60_000);

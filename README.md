@@ -487,7 +487,7 @@ This project uses [Bun](https://bun.com) 1.5 or later.
 
 ```bash
 bun install
-bun test
+bun run test
 bun check # types
 bun lint
 bun fmt
