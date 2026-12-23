@@ -98,6 +98,11 @@ try {
   const images = await bundle("drawScramble");
   if (!images.includes("<svg") || scrambles.includes("<svg"))
     throw new Error("Only apps that draw should get the code for it");
+  // The solvers and case tables are several times as large as all drawing code.
+  if (images.length > 20_000)
+    throw new Error(
+      `An app that only draws gets ${images.length} bytes: more than the code for it`,
+    );
 
   await Bun.write(join(project, "consumer/misuse.ts"), MISUSE);
   const readme = await Bun.file(join(root, "README.md")).text();
