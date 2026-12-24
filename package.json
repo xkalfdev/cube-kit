@@ -1,6 +1,6 @@
 {
   "name": "@xkalfdev/cube-kit",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Typed scrambles for all WCA puzzles and many unofficial ones, and 3x3x3 practice scrambles for CFOP, ZB, Roux, ZZ and Mehta steps and cases. Draws the official puzzles as SVG images",
   "keywords": [
     "rubiks-cube",
