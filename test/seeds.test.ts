@@ -52,6 +52,38 @@ test.each([
       "D R U R D L D L U2 R2 D2 L U2 R D2 R U L2 D R2 U2 L3 D2 R2 U L2 D R3 U2 L3 D2 R3 D L U R D L3 U R2 U L D2 L U3 R D2 R D",
     ],
   ],
+  [
+    "gear",
+    [
+      "R2' F2 R5' F3 R3 U2 F5'",
+      "U2' R U2 F3 U5' R2' F5'",
+      "R4 F5 U3' F5 U5' R2' U3'",
+    ],
+  ],
+  [
+    "roux",
+    [
+      "M U2 M2 U M' U M U M' U M'",
+      "M' U M' U2 M' U2 M' U M'",
+      "M' U' M' U' M' U' M U M' U2 M'",
+    ],
+  ],
+  [
+    "2gen",
+    [
+      "U R U2 R U R' U R U2 R U' R' U2 R2 U R' U",
+      "U2 R U' R2 U R2 U2 R U' R' U' R U' R' U R' U2",
+      "R2 U' R2 U2 R2 U R' U2 R U2 R' U' R2 U R U2",
+    ],
+  ],
+  [
+    "222",
+    [
+      "R' F R2 U' F R2 F' R F' U F",
+      "U F' U2 F R2 F' R U' F U2 R",
+      "U R' U R' F2 U' F R' F2 U2 R",
+    ],
+  ],
 ] as const)("a seed keeps giving the same %s scrambles", (type, scrambles) => {
   const rng = seeded(1);
   for (const expected of scrambles)

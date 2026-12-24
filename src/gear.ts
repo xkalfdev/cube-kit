@@ -38,7 +38,8 @@ export const scrambleGear = fixedLengthScrambler({
     R: halfTurn([1, 0, 0]),
     F: halfTurn([0, 0, 1]),
   }),
-  views: [POINTS.map((_, i) => i)],
+  // One point of each edge says both where it is and how its gear is turned.
+  views: [POINTS.flatMap((_, i) => (isEdge(i) && i % 3 !== 0 ? [] : [i]))],
   // Every state can be solved in 6 moves, but 8 states have no scramble of exactly 6. All have one of 7.
   length: 7,
   minimum: 2,
