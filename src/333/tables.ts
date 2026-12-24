@@ -108,11 +108,16 @@ interface Coordinate {
   readonly kind: Kind;
   readonly size: number;
   index(orbit: Orbit): number;
+  /** The index of `orbit` followed by `by`, for coordinates that can tell without building that orbit. */
+  indexAfter?(orbit: Orbit, by: Orbit): number;
   /** Any orbit with the given index; aspects the coordinate ignores are unspecified. */
   example(index: number): Orbit;
 }
 
-/** Lexicographic rank of the permutation at `offset`, whose values also start at `offset`. */
+/**
+ * Lexicographic rank of the permutation at `offset`, whose values also start at `offset`. It can have at most 8
+ * pieces, which is what fits in the 32 bits that `indexAfter` packs them into.
+ */
 function permutationCoordinate(
   kind: Kind,
   offset: number,
@@ -120,19 +125,23 @@ function permutationCoordinate(
 ): Coordinate {
   let size = 1;
   for (let n = 2; n <= length; n++) size *= n;
+  const indexAfter = ({ perm }: Orbit, { perm: from }: Orbit): number => {
+    // The 4 bits at 4 * piece count the smaller pieces that are still to come.
+    let smaller = 0x76543210;
+    let index = 0;
+    for (let i = 0; i < length; i++) {
+      const shift = (perm[from[offset + i]!]! - offset) << 2;
+      index = index * (length - i) + ((smaller >> shift) & 7);
+      // One less for every larger piece.
+      smaller -= 0x11111110 << shift;
+    }
+    return index;
+  };
   return {
     kind,
     size,
-    index({ perm }) {
-      let index = 0;
-      for (let i = 0; i < length; i++) {
-        let smaller = 0;
-        for (let j = i + 1; j < length; j++)
-          if (perm[offset + j]! < perm[offset + i]!) smaller++;
-        index = index * (length - i) + smaller;
-      }
-      return index;
-    },
+    index: (orbit) => indexAfter(orbit, SOLVED[kind]),
+    indexAfter,
     example(index) {
       const digits: number[] = [];
       for (let base = 1; base <= length; base++) {
@@ -237,28 +246,29 @@ function buildMoveTable(
 ): Uint16Array {
   const { kind, size } = coordinate;
   const table = new Uint16Array(size * moves.length);
-  const continuesTurn = (move: number, m: number) =>
-    quarterTurnsOf(move) > 1 && moves[m - 1] === move - 1;
+  const orientations = ORIENTATIONS[kind];
+  const turns = moves.map((move, m) => ({
+    m,
+    by: MOVE_CUBES[move]![kind],
+    quarter: m - quarterTurnsOf(move) + 1,
+    continuesTurn: quarterTurnsOf(move) > 1 && moves[m - 1] === move - 1,
+  }));
+  const firstTurns = turns.filter(({ continuesTurn }) => !continuesTurn);
   for (let i = 0; i < size; i++) {
     const orbit = coordinate.example(i);
-    moves.forEach((move, m) => {
-      if (continuesTurn(move, m)) return;
-      const turned = multiply(
-        orbit,
-        MOVE_CUBES[move]![kind],
-        ORIENTATIONS[kind],
-      );
-      table[i * moves.length + m] = coordinate.index(turned);
-    });
+    for (const { m, by } of firstTurns) {
+      table[i * moves.length + m] =
+        coordinate.indexAfter?.(orbit, by) ??
+        coordinate.index(multiply(orbit, by, orientations));
+    }
   }
   // Repeating a quarter turn is a table lookup, which is much cheaper than turning a cube.
-  moves.forEach((move, m) => {
-    if (!continuesTurn(move, m)) return;
-    const quarter = m - quarterTurnsOf(move) + 1;
+  for (const { m, quarter, continuesTurn } of turns) {
+    if (!continuesTurn) continue;
     for (let row = 0; row < table.length; row += moves.length) {
       table[row + m] = table[table[row + m - 1]! * moves.length + quarter]!;
     }
-  });
+  }
   return table;
 }
 
@@ -332,7 +342,10 @@ export function pruningIndex(
   return (packedClass >> symmetryBits) * rawSize + conjugated;
 }
 
-/** Lower bounds on the moves needed to bring two coordinates to 0 together, found breadth-first. */
+/**
+ * Lower bounds on the moves needed to bring two coordinates to 0 together, found breadth-first by scanning the
+ * table once per distance. Entries are laid out as in `pruningIndex`, which is inlined here for speed.
+ */
 function buildPruningTable(
   { representatives, classOf, stabilisers }: SymmetryClasses,
   classMoves: Uint16Array,
@@ -346,36 +359,63 @@ function buildPruningTable(
   const table = new Uint8Array(representatives.length * rawSize).fill(unseen);
   table[0] = 0;
 
-  let frontier = [0];
-  for (let distance = 1; frontier.length > 0; distance++) {
-    const next: number[] = [];
-    for (const entry of frontier) {
-      const raw = entry % rawSize;
-      const row = representatives[(entry - raw) / rawSize]! * moveCount;
-      for (let m = 0; m < moveCount; m++) {
-        const moved = pruningIndex(
-          classOf[classMoves[row + m]!]!,
-          rawMoves[raw * moveCount + m]!,
-          rawConjugates,
-          rawSize,
-          symmetryBits,
-        );
-        if (table[moved] !== unseen) continue;
-        const movedRaw = moved % rawSize;
-        const classStart = moved - movedRaw;
-        // A representative with symmetry of its own reaches several equivalent entries at once.
-        for (const symmetry of stabilisers[classStart / rawSize]!) {
-          const reached =
-            classStart + rawConjugates[(movedRaw << symmetryBits) | symmetry]!;
-          if (table[reached] !== unseen) continue;
-          table[reached] = distance;
-          next.push(reached);
+  // Per class and move: where the entries of the class it leads to start, and the symmetry to conjugate by.
+  const movedStarts = new Uint32Array(representatives.length * moveCount);
+  const movedSymmetries = new Uint8Array(movedStarts.length);
+  representatives.forEach((representative, c) => {
+    for (let m = 0; m < moveCount; m++) {
+      const packedClass = classOf[classMoves[representative * moveCount + m]!]!;
+      movedStarts[c * moveCount + m] = (packedClass >> symmetryBits) * rawSize;
+      movedSymmetries[c * moveCount + m] =
+        packedClass & ((1 << symmetryBits) - 1);
+    }
+  });
+
+  // Early on few entries are at `distance - 1`, so each pass expands those. Once over half of the table is filled
+  // it searches backward instead: each unseen entry looks for a neighbour at `distance - 1` and stops at the first.
+  // That finds the same entries because each phase's moves include the inverse of every one of them, and the
+  // symmetries only permute them: if a move leads from one entry to another, some move leads back.
+  let total = 1;
+  for (let distance = 1; ; distance++) {
+    const backward = total * 2 > table.length;
+    const from = backward ? unseen : distance - 1;
+    const to = backward ? distance - 1 : unseen;
+    let filled = 0;
+    for (let c = 0; c < representatives.length; c++) {
+      const start = c * rawSize;
+      const row = c * moveCount;
+      for (let raw = 0; raw < rawSize; raw++) {
+        if (table[start + raw] !== from) continue;
+        const rawRow = raw * moveCount;
+        for (let m = 0; m < moveCount; m++) {
+          const movedStart = movedStarts[row + m]!;
+          const movedRaw =
+            rawConjugates[
+              (rawMoves[rawRow + m]! << symmetryBits) |
+                movedSymmetries[row + m]!
+            ]!;
+          if (table[movedStart + movedRaw] !== to) continue;
+          if (backward) {
+            table[start + raw] = distance;
+            filled++;
+            break;
+          }
+          // A representative with symmetry of its own reaches several equivalent entries at once. Backward, each
+          // of those finds a neighbour of its own.
+          for (const symmetry of stabilisers[movedStart / rawSize]!) {
+            const reached =
+              movedStart +
+              rawConjugates[(movedRaw << symmetryBits) | symmetry]!;
+            if (table[reached] !== unseen) continue;
+            table[reached] = distance;
+            filled++;
+          }
         }
       }
     }
-    frontier = next;
+    if (filled === 0) return table;
+    total += filled;
   }
-  return table;
 }
 
 function buildTables() {
