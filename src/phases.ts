@@ -52,24 +52,57 @@ export function toSolve(
 
 const UNSEEN = 255;
 
-/** How many moves every arrangement of two parts needs. */
+/**
+ * How many moves every arrangement of two parts needs, found breadth-first. It is at
+ * `first arrangement * size + second arrangement`. Plain loops that look up each part only once for all moves, as most
+ * of the first scramble's time goes here.
+ */
 function measure(moves: readonly Move[], [a, b]: readonly [Part, Part]) {
   const [first, second] = [project(moves, a), project(moves, b)];
+  const count = moves.length;
   const size = second.distance.length;
   const distances = new Uint8Array(first.distance.length * size).fill(UNSEEN);
-  const after = (state: number, move: number) =>
-    first.next[Math.floor(state / size) * moves.length + move]! * size +
-    second.next[(state % size) * moves.length + move]!;
-  const queue = new Uint32Array(distances.length);
   distances[0] = 0;
-  let end = 1;
-  for (let i = 0; i < end; i++) {
-    const state = queue[i]!;
-    for (let move = 0; move < moves.length; move++) {
-      const next = after(state, move);
-      if (distances[next] !== UNSEEN) continue;
-      distances[next] = distances[state]! + 1;
-      queue[end++] = next;
+  /** Where the arrangements with the first part start, after every move of that part. */
+  const starts = first.next.map((next) => next * size);
+  const places = second.next;
+  const half = Math.ceil(distances.length / 2);
+  /** Every arrangement met so far, nearest first, as long as at most half of all are. */
+  const queue = new Uint32Array(half);
+  let met = 1;
+  let distance = 1;
+  for (let i = 0; i < met && met <= half; distance++) {
+    for (const end = met; i < end; i++) {
+      const state = queue[i]!;
+      const place = state % size;
+      const firstRow = ((state - place) / size) * count;
+      const secondRow = place * count;
+      for (let m = 0; m < count; m++) {
+        const next = starts[firstRow + m]! + places[secondRow + m]!;
+        if (distances[next] !== UNSEEN) continue;
+        distances[next] = distance;
+        if (met < half) queue[met] = next;
+        met++;
+      }
+    }
+  }
+  // Then few are left, so look from each of those for one that is a move closer, and stop at the first. Every move can
+  // be undone by another, as `moves` has all powers of each turn, so what leads there is also what it leads to.
+  for (let found = met > half; found; distance++) {
+    found = false;
+    for (let i = 0, state = 0; state < distances.length; i++) {
+      const firstRow = i * count;
+      for (let place = 0; place < size; place++, state++) {
+        if (distances[state] !== UNSEEN) continue;
+        const secondRow = place * count;
+        for (let m = 0; m < count; m++) {
+          const next = starts[firstRow + m]! + places[secondRow + m]!;
+          if (distances[next] !== distance - 1) continue;
+          distances[state] = distance;
+          found = true;
+          break;
+        }
+      }
     }
   }
   return { first, second, size, distances };
