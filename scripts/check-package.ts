@@ -34,6 +34,18 @@ for (const type of Object.keys(scramblers)) {
 if (images !== 56) throw new Error("Drew " + images + " types");
 `;
 
+/** Imported tables must be the ones that the solvers would build, so they must not change a scramble. */
+const WITH_TABLES = `
+import { scramble } from "@xkalfdev/cube-kit";
+const make = () => ["333", "444", "sq1"].map((type) => {
+  let seed = 1;
+  const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  return scramble(type, { rng });
+});
+if (process.argv[2]) await Promise.all(["333", "444", "sq1"].map((name) => import("@xkalfdev/cube-kit/tables/" + name)));
+console.log(make().join());
+`;
+
 const MISUSE = `
 import { drawScramble, scramble, type OptionsFor } from "@xkalfdev/cube-kit";
 const moves: string = scramble("coll", { cases: ["S1"], neutrality: "yz" });
@@ -85,6 +97,11 @@ try {
   await $`bun every-type.js`.cwd(project);
   await $`node every-type.js`.cwd(project);
 
+  await Bun.write(join(project, "with-tables.js"), WITH_TABLES);
+  const built = await $`node with-tables.js`.cwd(project).text();
+  const imported = await $`node with-tables.js yes`.cwd(project).text();
+  if (built !== imported) throw new Error("Imported tables change scrambles");
+
   /** An app that uses a single function. */
   const bundle = async (name: string) => {
     const file = join(project, "app.js");
@@ -98,6 +115,22 @@ try {
   const images = await bundle("drawScramble");
   if (!images.includes("<svg") || scrambles.includes("<svg"))
     throw new Error("Only apps that draw should get the code for it");
+  // The tables to import are much larger than everything else, so an app must only get them if it asks for them.
+  if (scrambles.length > 200_000)
+    throw new Error(`An app that scrambles gets ${scrambles.length} bytes`);
+  for (const [name, size] of [
+    ["333", 900_000],
+    ["444", 450_000],
+    ["sq1", 1_300_000],
+  ] as const) {
+    await Bun.write(
+      join(project, "app.js"),
+      `import "@xkalfdev/cube-kit/tables/${name}";`,
+    );
+    const tables = await $`bun build --minify app.js`.cwd(project).text();
+    if (tables.length < size)
+      throw new Error(`Bundlers drop the tables of ${name}`);
+  }
   // The solvers and case tables are several times as large as all drawing code.
   if (images.length > 20_000)
     throw new Error(

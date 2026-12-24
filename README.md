@@ -428,7 +428,23 @@ The types of unofficial puzzles each build their own tables too, except those wi
 | `mpyram`                          | 0.4 s       | 6 ms on average, rarely 0.2 s                      |
 | `fto`                             | 1 s         | 0.3 s on average, sometimes over 2 s: use a worker |
 
-JavaScript engines without a JIT, such as Hermes in React Native, take several times as long.
+### Without a JIT
+
+JavaScript engines without a JIT, such as Hermes in React Native, take several times as long for the first call. An app can import the largest tables instead of building them. Do that anywhere before the first scramble:
+
+```ts
+import "@xkalfdev/cube-kit/tables/333";
+```
+
+| Import       | Adds to the app | For                                                                  |
+| ------------ | --------------- | -------------------------------------------------------------------- |
+| `tables/333` | 0.9 MB          | `333`, all 3x3x3 practice types that need the main tables, and `444` |
+| `tables/444` | 0.5 MB          | `444` and `444bf`, together with `tables/333`                        |
+| `tables/sq1` | 1.4 MB          | `sq1`                                                                |
+
+The scrambles stay the same. With a JIT, as in browsers, this saves less than 0.1 seconds and isn't worth the size.
+
+### In a worker
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 
