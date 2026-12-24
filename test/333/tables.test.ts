@@ -1,19 +1,6 @@
 import { expect, test } from "bun:test";
 import { getTables } from "../../src/333/tables";
-
-/** Every typed array in `value`, by its path. */
-function hashes(value: object, path = ""): Record<string, string> {
-  const found: Record<string, string> = {};
-  for (const [key, child] of Object.entries(value)) {
-    if (child instanceof Uint8Array || child instanceof Uint16Array) {
-      const hash = new Bun.CryptoHasher("sha256").update(child).digest("hex");
-      found[path + key] = `${child.length} ${hash.slice(0, 16)}`;
-    } else if (typeof child === "object") {
-      Object.assign(found, hashes(child, `${path}${key}.`));
-    }
-  }
-  return found;
-}
+import { hashes } from "../helpers";
 
 // Any change here can change which scramble a seed gives.
 test("the solver's tables keep their contents", () => {

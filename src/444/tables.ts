@@ -41,28 +41,57 @@ export const UNSEEN = 0xff;
 /**
  * Moves needed from each of `size` positions to the nearest of `goals`, found breadth-first. Positions that need
  * more than `limit`, or can't get there, stay `UNSEEN`.
+ *
+ * `expand` puts where each move leads from a position into `moved`. It does all moves at once because a call for
+ * each of them takes most of the time in engines without a JIT. The inverse of every move must be a move too.
  */
 function distances(
   size: number,
   goals: readonly number[],
   moveCount: number,
-  move: (position: number, m: number) => number,
+  expand: (position: number, moved: Uint32Array) => void,
   limit = UNSEEN - 1,
 ): Uint8Array {
   const table = new Uint8Array(size).fill(UNSEEN);
   for (const goal of goals) table[goal] = 0;
+  const moved = new Uint32Array(moveCount);
   let frontier = goals;
-  for (let distance = 1; frontier.length > 0 && distance <= limit; distance++) {
+  let filled = goals.length;
+  let distance = 1;
+  // While few are filled, go on from those that the last pass has reached.
+  for (; frontier.length > 0 && distance <= limit; distance++) {
+    if (filled * 2 > size) break;
     const reached: number[] = [];
     for (const position of frontier) {
+      expand(position, moved);
       for (let m = 0; m < moveCount; m++) {
-        const moved = move(position, m);
-        if (table[moved] !== UNSEEN) continue;
-        table[moved] = distance;
-        reached.push(moved);
+        const next = moved[m]!;
+        if (table[next] !== UNSEEN) continue;
+        table[next] = distance;
+        reached.push(next);
       }
     }
     frontier = reached;
+    filled += reached.length;
+  }
+  // Then few are left, so look from each of those for one that the last pass has reached, and stop at the first.
+  // Moves can be undone by moves, so whatever leads there can also be reached from there.
+  for (
+    let found = frontier.length > 0;
+    found && distance <= limit;
+    distance++
+  ) {
+    found = false;
+    for (let position = 0; position < size; position++) {
+      if (table[position] !== UNSEEN) continue;
+      expand(position, moved);
+      for (let m = 0; m < moveCount; m++) {
+        if (table[moved[m]!] !== distance - 1) continue;
+        table[position] = distance;
+        found = true;
+        break;
+      }
+    }
   }
   return table;
 }
@@ -73,6 +102,18 @@ function orbit<T>(start: T, moves: readonly ((item: T) => T)[]): Set<T> {
   // A set's iteration includes what is added on the way.
   for (const item of seen) for (const move of moves) seen.add(move(item));
   return seen;
+}
+
+/** For every mask, the bits of `to` that belong to its bits, put together. */
+function translateMasks(to: readonly number[]): Uint32Array {
+  const table = new Uint32Array(1 << to.length);
+  to.forEach((bits, i) => {
+    // The masks whose highest bit is `i` are the ones below it with that bit added.
+    const start = 1 << i;
+    for (let mask = 0; mask < start; mask++)
+      table[start + mask] = table[mask]! | bits;
+  });
+  return table;
 }
 
 /** Numbers the ways to choose `chosen` of `places`, each given as a mask, and tables what moves do to them. */
@@ -86,15 +127,13 @@ function choices(places: number, chosen: number) {
     /** `from` has, for each move, where the content of each place comes from. */
     moveTable: (from: readonly (readonly number[])[]) => {
       const table = new Uint16Array(masks.length * from.length);
-      masks.forEach((mask, i) =>
-        from.forEach((sources, m) => {
-          let moved = 0;
-          sources.forEach((source, place) => {
-            if ((mask >> source) & 1) moved |= 1 << place;
-          });
-          table[i * from.length + m] = indexOf[moved]!;
-        }),
-      );
+      from.forEach((sources, m) => {
+        const moved = translateMasks(
+          sources.map((_, place) => 1 << sources.indexOf(place)),
+        );
+        for (let i = 0; i < masks.length; i++)
+          table[i * from.length + m] = indexOf[moved[masks[i]!]!]!;
+      });
       return table;
     },
   };
@@ -134,49 +173,55 @@ function numberMasks() {
     for (const low of ofCount[8 - bitCount(high)] ?? [])
       masks.push((high << HALF) | low);
   }
-  const index = (mask: number): number =>
-    highStart[mask >>> HALF]! + lowIndex[mask & 0xfff]!;
-  return { index, masks };
+  return { highStart, lowIndex, masks };
 }
 
+type Halves = readonly (readonly [low: Uint32Array, high: Uint32Array])[];
+
 /** On its own so that the solver's tables don't keep `masks`, which only building them needs. */
-const moveNumbers =
+const expandNumbers =
   (
-    index: (mask: number) => number,
-    masks: readonly number[],
-    move: (mask: number, m: number) => number,
+    { highStart, lowIndex, masks }: ReturnType<typeof numberMasks>,
+    halves: Halves,
   ) =>
-  (i: number, m: number): number =>
-    index(move(masks[i]!, m));
+  (i: number, moved: Uint32Array): void => {
+    const mask = masks[i]!;
+    const low = mask & 0xfff;
+    const high = mask >>> HALF;
+    for (let m = 0; m < halves.length; m++) {
+      const half = halves[m]!;
+      const next = half[0][low]! | half[1][high]!;
+      moved[m] = highStart[next >>> HALF]! + lowIndex[next & 0xfff]!;
+    }
+  };
 
 /** Phase 1: which of the 24 centre places have the colours of one axis. */
 function buildPhase1() {
   const { moves } = getMoves();
   /** Where each move takes the marked places among the first and the last 12. */
-  const halves = moves.map((perm) => {
-    const parts = [new Int32Array(1 << HALF), new Int32Array(1 << HALF)];
-    for (let place = 0; place < KIND; place++) {
-      const source = perm[CENTRES + place]! - CENTRES;
-      const part = parts[Math.floor(source / HALF)]!;
-      for (let mask = 0; mask < part.length; mask++)
-        if ((mask >> (source % HALF)) & 1) part[mask]! |= 1 << place;
-    }
-    return parts as [Int32Array, Int32Array];
+  const halves: Halves = moves.map((perm) => {
+    const to = range(KIND).map(
+      (place) => 1 << (perm.indexOf(CENTRES + place) - CENTRES),
+    );
+    return [translateMasks(to.slice(0, HALF)), translateMasks(to.slice(HALF))];
   });
   const move = (mask: number, m: number): number => {
     const [low, high] = halves[m]!;
     return low[mask & 0xfff]! | high[mask >>> HALF]!;
   };
 
-  const { index, masks } = numberMasks();
+  const numbers = numberMasks();
+  const { highStart, lowIndex } = numbers;
+  const index = (mask: number): number =>
+    highStart[mask >>> HALF]! + lowIndex[mask & 0xfff]!;
   const goal = centresOn(1).reduce((mask, p) => mask | (1 << (p - CENTRES)), 0);
   const pruning = distances(
-    masks.length,
+    numbers.masks.length,
     [index(goal)],
     moves.length,
-    moveNumbers(index, masks, move),
+    expandNumbers(numbers, halves),
   );
-  return { move, distance: (mask: number) => pruning[index(mask)]! };
+  return { move, pruning, distance: (mask: number) => pruning[index(mask)]! };
 }
 
 /**
@@ -204,12 +249,9 @@ function buildPhase2() {
       return indexOf[choice]!;
     },
     moves: table,
-    pruning: distances(
-      masks.length * 2,
-      goals,
-      count,
-      (i, m) => table[i * count + m]!,
-    ),
+    pruning: distances(masks.length * 2, goals, count, (i, moved) => {
+      for (let m = 0; m < count; m++) moved[m] = table[i * count + m]!;
+    }),
   };
 }
 
@@ -277,30 +319,32 @@ function buildPhase3(
     size * size * axisCentres.count,
     easy.map((centre) => index(middle, middle, centre)),
     count,
-    (i, m) => {
+    (i, moved) => {
       const centre = i % axisCentres.count;
       const edges = (i - centre) / axisCentres.count;
       const b = edges % size;
       const a = (edges - b) / size;
-      return index(
-        first[a * count + m]!,
-        second[b * count + m]!,
-        centres[centre * count + m]!,
-      );
+      for (let m = 0; m < count; m++)
+        moved[m] =
+          (first[a * count + m]! * size + second[b * count + m]!) *
+            axisCentres.count +
+          centres[centre * count + m]!;
     },
     PHASE3_LIMIT,
   );
   return { masks, indexOf, index, first, second, pruning };
 }
 
-/** The rank of a permutation of 0..n-1 among all of them. */
+/** The rank of a permutation of 0..n-1 among all of them, for n up to 8. */
 export function rank(perm: readonly number[]): number {
+  // The 4 bits at `4 * i` count the numbers below `i` that are still to come.
+  let smaller = 0x76543210;
   let index = 0;
   for (let i = 0; i < perm.length; i++) {
-    let smaller = 0;
-    for (let j = i + 1; j < perm.length; j++)
-      if (perm[j]! < perm[i]!) smaller++;
-    index = index * (perm.length - i) + smaller;
+    const shift = perm[i]! << 2;
+    index = index * (perm.length - i) + ((smaller >> shift) & 7);
+    // One less for every larger number.
+    smaller -= 0x11111110 << shift;
   }
   return index;
 }
@@ -331,7 +375,9 @@ function pairingMoves(
   for (let i = 0; i < size; i++) {
     const pairing = unrank(i, n);
     for (let m = 0; m < from.length; m++) {
-      for (let e = 0; e < n; e++) moved[e] = to[m]![pairing[from[m]![e]!]!]!;
+      const sources = from[m]!;
+      const targets = to[m]!;
+      for (let e = 0; e < n; e++) moved[e] = targets[pairing[sources[e]!]!]!;
       table[i * from.length + m] = rank(moved);
     }
   }
@@ -390,12 +436,11 @@ function buildPhase4(
       (table.length / count) * middleSize,
       goalsOf.map((goal) => goal * middleSize),
       count,
-      (i, m) => {
+      (i, moved) => {
         const mid = i % middleSize;
-        return (
-          table[((i - mid) / middleSize) * count + m]! * middleSize +
-          middle[mid * count + m]!
-        );
+        const row = ((i - mid) / middleSize) * count;
+        for (let m = 0; m < count; m++)
+          moved[m] = table[row + m]! * middleSize + middle[mid * count + m]!;
       },
     );
   return {
