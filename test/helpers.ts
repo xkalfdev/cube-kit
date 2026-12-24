@@ -99,3 +99,18 @@ export function inFreshProcess(body: string): unknown {
   expect(stderr.toString()).toBe("");
   return JSON.parse(stdout.toString());
 }
+
+/** The length and a hash of every typed array in `value`, by its path. */
+export function hashes(value: object, path = ""): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (ArrayBuffer.isView(child)) {
+      const array = child as Uint8Array;
+      const hash = new Bun.CryptoHasher("sha256").update(array).digest("hex");
+      found[path + key] = `${array.length} ${hash.slice(0, 16)}`;
+    } else if (typeof child === "object") {
+      Object.assign(found, hashes(child, `${path}${key}.`));
+    }
+  }
+  return found;
+}
