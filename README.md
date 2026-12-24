@@ -410,9 +410,9 @@ Drawing takes a few milliseconds and doesn't need the tables [below](#the-first-
 
 ## The first call
 
-Tables are built in memory on first use. On a recent laptop, the first call takes about 0.3 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 60 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.4 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
+Tables are built in memory on first use. On a recent laptop, the first call takes about 0.15 seconds and later ones a few milliseconds. `easyc` and `easyxc` build one more table, which adds about 20 ms. `2gen`, `2genl`, `half` and `roux` don't need the main tables, but each builds its own on its first call, in up to about 0.1 seconds. So do `222`, `pyram` and `skewb`. `sq1` builds its own tables too: its first call takes about 0.15 seconds and later ones usually a few milliseconds, but in rare cases a few tenths of a second.
 
-`444` takes longer. Its first call takes about 0.6 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time. `444bf` takes about 1.5 times as long.
+`444` takes longer. Its first call takes about 0.35 seconds, including the main tables, and its own tables take up some 24 MB. Later calls take about 0.1 seconds on average, and rarely more than 0.3. Make its scrambles in a worker, as below, or the page will stop responding each time. `444bf` takes about 1.5 times as long.
 
 The types of unofficial puzzles each build their own tables too, except those with random moves, which need none:
 
@@ -421,13 +421,14 @@ The types of unofficial puzzles each build their own tables too, except those wi
 | `888` to `111111`, `233` to `337` | A few ms    | Under 1 ms                                         |
 | `133`, `diamond`                  | Up to 10 ms | Under 1 ms                                         |
 | `223`, `ivy`                      | Under 0.1 s | Under 1 ms                                         |
-| `dino`                            | 0.1 s       | 3 ms on average, rarely 40 ms                      |
-| `8puzzle`, `redi`                 | 0.2 s       | Under 1 ms                                         |
-| `gear`                            | 0.4 s       | Under 1 ms                                         |
-| `15puzzle`                        | 0.6 s       | Under 1 ms                                         |
-| `kilominx`                        | 0.7 s       | 12 ms on average, rarely 0.1 s                     |
-| `mpyram`                          | 1.1 s       | 6 ms on average, rarely 0.2 s                      |
-| `fto`                             | 1.8 s       | 0.3 s on average, sometimes over 2 s: use a worker |
+| `dino`                            | Under 0.1 s | 3 ms on average, rarely 40 ms                      |
+| `8puzzle`, `15puzzle`, `redi`     | 0.1 s       | Under 1 ms                                         |
+| `gear`                            | 0.2 s       | Under 1 ms                                         |
+| `kilominx`                        | 0.4 s       | 12 ms on average, rarely 0.1 s                     |
+| `mpyram`                          | 0.4 s       | 6 ms on average, rarely 0.2 s                      |
+| `fto`                             | 1 s         | 0.3 s on average, sometimes over 2 s: use a worker |
+
+JavaScript engines without a JIT, such as Hermes in React Native, take several times as long.
 
 In a web page, that first call can be noticeable. To keep the page responsive, make scrambles in a module worker:
 

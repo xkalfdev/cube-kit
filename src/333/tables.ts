@@ -143,22 +143,19 @@ function permutationCoordinate(
     index: (orbit) => indexAfter(orbit, SOLVED[kind]),
     indexAfter,
     example(index) {
-      const digits: number[] = [];
-      for (let base = 1; base <= length; base++) {
-        digits.unshift(index % base);
-        index = Math.floor(index / base);
+      const { perm: solved, ori } = SOLVED[kind];
+      const perm = [...solved];
+      // From the back, as the last digit has the smallest base. Each digit counts the smaller pieces behind it, so
+      // a new piece at the front pushes up the ones that aren't smaller.
+      for (let i = length - 1; i >= 0; i--) {
+        const base = length - i;
+        const digit = index % base;
+        index = (index - digit) / base;
+        perm[offset + i] = offset + digit;
+        for (let j = offset + i + 1; j < offset + length; j++)
+          if (perm[j]! >= offset + digit) perm[j]!++;
       }
-      const { perm, ori } = SOLVED[kind];
-      const left = perm.slice(offset, offset + length);
-      const chosen = digits.flatMap((digit) => left.splice(digit, 1));
-      return {
-        perm: [
-          ...perm.slice(0, offset),
-          ...chosen,
-          ...perm.slice(offset + length),
-        ],
-        ori,
-      };
+      return { perm, ori };
     },
   };
 }
