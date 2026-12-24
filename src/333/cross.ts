@@ -49,19 +49,23 @@ function explore(moves: readonly Uint8Array[], solved: readonly number[]) {
   distances[start] = 0;
   /** Every reachable arrangement, nearest first. */
   const order = [start];
+  const last = moves.length - 1;
+  /** Where each piece's row starts in its move table. */
+  const rows = new Array<number>(moves.length).fill(0);
   // `order` grows while it is walked: it is also the breadth-first queue.
   for (const index of order) {
+    const distance = distances[index]! + 1;
+    for (let i = last, rest = index; i >= 0; i--) {
+      const place = rest % PLACES;
+      rows[i] = place * MOVE_COUNT;
+      rest = (rest - place) / PLACES;
+    }
     for (let move = 0; move < MOVE_COUNT; move++) {
       let next = 0;
-      let rest = index;
-      let unit = 1;
-      for (let i = moves.length - 1; i >= 0; i--) {
-        next += moves[i]![(rest % PLACES) * MOVE_COUNT + move]! * unit;
-        rest = Math.floor(rest / PLACES);
-        unit *= PLACES;
-      }
+      for (let i = 0; i <= last; i++)
+        next = next * PLACES + moves[i]![rows[i]! + move]!;
       if (distances[next] !== UNSEEN) continue;
-      distances[next] = distances[index]! + 1;
+      distances[next] = distance;
       order.push(next);
     }
   }

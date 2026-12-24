@@ -89,3 +89,26 @@ test.each([
   for (const expected of scrambles)
     expect(scramble(type, { rng })).toBe(expected);
 });
+
+test.each([
+  [
+    "easyc",
+    [
+      "F D' F' R' B2 U' B U L2 D' F' U2 F2 D2 R U2 D2 L F2 R' L2",
+      "R2 U F2 D' F2 L2 U' B2 L2 D R U B' F' U L U2 L' F2 L2",
+      "U R2 F' B R D' B2 L' U L B' U D2 B2 U B2 U' R2 F2 D' R2",
+    ],
+  ],
+  [
+    "easyxc",
+    [
+      "B L' U' B2 R' L' B L D2 F' R2 F' D2 F D2 F2 L2 B2",
+      "U' B2 F2 L2 D' B2 D2 L2 D2 R2 B' R' U B2 D' R' B' D F D",
+      "U' B2 D' F' R U' D L' B' U' F2 U' B2 U' D' L2 U R2 F2",
+    ],
+  ],
+] as const)("a seed keeps giving the same %s scrambles", (type, scrambles) => {
+  const rng = seeded(1);
+  for (const expected of scrambles)
+    expect(scramble(type, { rng, length: 6 })).toBe(expected);
+});
