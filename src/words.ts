@@ -87,16 +87,17 @@ export function project(
   const indexOf = new Map([[keyOf(all), 0]]);
   const next: number[] = [];
   const distance = [0];
+  const moved = [...all];
   // Breadth first, so an arrangement is first met at its distance.
   for (let i = 0; i < arrangements.length; i++) {
+    const arrangement = arrangements[i]!;
     for (const action of actions) {
-      const arrangement = sorted(
-        arrangements[i]!.map((place) => action[place]!),
-      );
-      const key = keyOf(arrangement);
+      for (let p = 0; p < moved.length; p++)
+        moved[p] = action[arrangement[p]!]!;
+      const key = keyOf(sorted(moved));
       let index = indexOf.get(key);
       if (index === undefined) {
-        index = arrangements.push(arrangement) - 1;
+        index = arrangements.push([...moved]) - 1;
         indexOf.set(key, index);
         distance.push(distance[i]! + 1);
       }

@@ -18,11 +18,16 @@ type Block = readonly [start: number, end: number];
 const CORNERS: Block = [0, 24];
 const EDGES: Block = [24, 48];
 const CENTRES: Block = [48, 54];
-/** Tracked together by the search: apart, they say much less about how far <M, U> is from solved. */
-const EDGES_AND_CENTRES: Block = [24, 54];
 
-const pointsIn = ([start, end]: Block): number[] =>
-  Array.from({ length: end - start }, (_, i) => start + i);
+/** The first point of each piece, which says both where it is and how it is oriented. */
+const CORNER_POINTS = SOLVED.corners.perm.map(
+  (corner) => CORNERS[0] + corner * ORIENTATIONS.corners,
+);
+/** Tracked together by the search: apart, they say much less about how far <M, U> is from solved. */
+const EDGE_AND_CENTRE_POINTS = [
+  ...SOLVED.edges.perm.map((edge) => EDGES[0] + edge * ORIENTATIONS.edges),
+  ...Array.from({ length: CENTRES[1] - CENTRES[0] }, (_, i) => CENTRES[0] + i),
+];
 
 /** The points of one kind of piece: `start + piece * orientations + orientation`. */
 const orbitPoints = (
@@ -105,7 +110,7 @@ const smallGroup = (generators: readonly Generator[]) =>
   lazyScrambler(() => {
     const moves = movesOf(generators);
     const sample = groupSampler(moves.map(({ perm }) => perm));
-    const find = wordFinder(moves, [CORNERS, EDGES_AND_CENTRES].map(pointsIn));
+    const find = wordFinder(moves, [CORNER_POINTS, EDGE_AND_CENTRE_POINTS]);
     // The words are the shortest, so only solved cubes and those one turn away have fewer than two moves.
     return (rng) =>
       redraw((r) => {
