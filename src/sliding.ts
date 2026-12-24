@@ -55,21 +55,35 @@ function measure({ x, y, homes }: Stage, size: number) {
   const distances = new Uint8Array(count ** (homes.length + 1)).fill(255);
   // The last part ends with the empty space in its corner. Before that, it may be next to the solved tiles anywhere.
   const isLast = homes.length > width;
-  let reached: Cells[] = Array.from({ length: count }, (_, i) => i)
+  let reached = Array.from({ length: count }, (_, i) => i)
     .filter((cell) => (isLast ? cell === count - 1 : !homes.includes(cell)))
-    .map((cell) => [cell, ...homes]);
-  for (const cells of reached) distances[indexOf(cells)] = 0;
-  for (let distance = 1; reached.length > 0; distance++)
-    reached = reached.flatMap((cells) =>
-      slidesFrom(cells[0]!, width, height)
-        .map((by) => slide(cells, by, width))
-        .filter((next) => {
-          const index = indexOf(next);
-          if (distances[index] !== 255) return false;
-          distances[index] = distance;
-          return true;
-        }),
-    );
+    .map((cell) => indexOf([cell, ...homes]));
+  for (const index of reached) distances[index] = 0;
+  /** For each place of the empty space and each slide, the place it goes to and then where a tile in each place goes. */
+  const slides = Array.from({ length: count }, (_, empty) =>
+    slidesFrom(empty, width, height).map((by) =>
+      slide([empty, ...Array(count).keys()], by, width),
+    ),
+  );
+  const cells = new Array<number>(homes.length + 1).fill(0);
+  for (let distance = 1; reached.length > 0; distance++) {
+    const next: number[] = [];
+    for (const index of reached) {
+      for (let i = cells.length - 1, rest = index; i >= 0; i--) {
+        cells[i] = rest % count;
+        rest = (rest - cells[i]!) / count;
+      }
+      for (const to of slides[cells[0]!]!) {
+        let moved = to[0]!;
+        for (let i = 1; i < cells.length; i++)
+          moved = moved * count + to[cells[i]! + 1]!;
+        if (distances[moved] !== 255) continue;
+        distances[moved] = distance;
+        next.push(moved);
+      }
+    }
+    reached = next;
+  }
 
   /** The place in this part of a cell of the whole puzzle. */
   const local = (cell: number) =>
