@@ -15,6 +15,7 @@ import {
   type Cube,
   type Orbit,
 } from "./cube";
+import { imported, unpack, type PackedTables } from "../tables/packed";
 import { MOVE_COUNT, MOVE_CUBES, quarterTurnsOf } from "./turns";
 
 /** The phase 2 moves, which keep the cube inside <U, D, R2, L2, F2, B2>. */
@@ -444,32 +445,44 @@ function buildTables() {
   const cornerPermClasses = buildClasses(cornerPerm, symmetries);
   const edgePermClasses = buildClasses(edgePerm, symmetries);
 
+  const packed = imported["333"];
+  const pruning = (
+    name: keyof PackedTables["333"],
+    build: () => Uint8Array,
+  ): Uint8Array => (packed ? unpack(packed[name]) : build());
+
   return {
     twist,
     flip,
     slice,
     twistClassOf: twistClasses.classOf,
     flipClassOf: flipClasses.classOf,
-    twistSlicePruning: buildPruningTable(
-      twistClasses,
-      twist.moves,
-      slice.moves,
-      slice.conjugates,
-      PHASE1_MOVE_COUNT,
+    twistSlicePruning: pruning("twistSlicePruning", () =>
+      buildPruningTable(
+        twistClasses,
+        twist.moves,
+        slice.moves,
+        slice.conjugates,
+        PHASE1_MOVE_COUNT,
+      ),
     ),
-    flipSlicePruning: buildPruningTable(
-      flipClasses,
-      flip.moves,
-      slice.moves,
-      slice.conjugates,
-      PHASE1_MOVE_COUNT,
+    flipSlicePruning: pruning("flipSlicePruning", () =>
+      buildPruningTable(
+        flipClasses,
+        flip.moves,
+        slice.moves,
+        slice.conjugates,
+        PHASE1_MOVE_COUNT,
+      ),
     ),
-    twistFlipPruning: buildPruningTable(
-      twistClasses,
-      twist.moves,
-      flip.moves,
-      flip.conjugates,
-      PHASE1_MOVE_COUNT,
+    twistFlipPruning: pruning("twistFlipPruning", () =>
+      buildPruningTable(
+        twistClasses,
+        twist.moves,
+        flip.moves,
+        flip.conjugates,
+        PHASE1_MOVE_COUNT,
+      ),
     ),
 
     cornerPerm,
@@ -487,19 +500,23 @@ function buildTables() {
     ),
     cornerPermClassOf: cornerPermClasses.classOf,
     edgePermClassOf: edgePermClasses.classOf,
-    cornerSlicePruning: buildPruningTable(
-      cornerPermClasses,
-      cornerPermMoves,
-      slicePermMoves,
-      slicePermConjugates,
-      PHASE2_MOVE_COUNT,
+    cornerSlicePruning: pruning("cornerSlicePruning", () =>
+      buildPruningTable(
+        cornerPermClasses,
+        cornerPermMoves,
+        slicePermMoves,
+        slicePermConjugates,
+        PHASE2_MOVE_COUNT,
+      ),
     ),
-    edgeCornerSetPruning: buildPruningTable(
-      edgePermClasses,
-      edgePermMoves,
-      phase2Moves(cornerSet),
-      cornerSetConjugates,
-      PHASE2_MOVE_COUNT,
+    edgeCornerSetPruning: pruning("edgeCornerSetPruning", () =>
+      buildPruningTable(
+        edgePermClasses,
+        edgePermMoves,
+        phase2Moves(cornerSet),
+        cornerSetConjugates,
+        PHASE2_MOVE_COUNT,
+      ),
     ),
   };
 }

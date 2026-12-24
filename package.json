@@ -1,6 +1,6 @@
 {
   "name": "@xkalfdev/cube-kit",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Typed scrambles for all WCA puzzles and many unofficial ones, and 3x3x3 practice scrambles for CFOP, ZB, Roux, ZZ and Mehta steps and cases. Draws the official puzzles as SVG images",
   "keywords": [
     "rubiks-cube",
@@ -39,13 +39,27 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./tables/333": {
+      "types": "./dist/tables/333.d.ts",
+      "default": "./dist/tables/333.js"
+    },
+    "./tables/444": {
+      "types": "./dist/tables/444.d.ts",
+      "default": "./dist/tables/444.js"
+    },
+    "./tables/sq1": {
+      "types": "./dist/tables/sq1.d.ts",
+      "default": "./dist/tables/sq1.js"
     }
   },
   "files": [
     "dist/**/*.js",
     "dist/**/*.d.ts"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/tables/*.js"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -53,7 +67,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && bun build src/*.ts src/*/index.ts --root src --splitting --chunk-naming chunks/[hash].[ext] --outdir dist --dts",
+    "build": "rm -rf dist && bun build src/*.ts src/*/index.ts src/tables/333.ts src/tables/444.ts src/tables/sq1.ts --root src --splitting --chunk-naming chunks/[hash].[ext] --outdir dist --dts",
     "typecheck": "bun check",
     "test": "bun test --parallel --timeout=60000",
     "check-package": "bun scripts/check-package.ts",

@@ -1,6 +1,7 @@
 /** The tables of the 4x4x4 solver. See `solver.ts` for the phases. */
 import { EDGE_NAMES } from "../333/cube";
 import { rank } from "../groups";
+import { imported, unpack } from "../tables/packed";
 import {
   CENTRES,
   EDGES,
@@ -216,12 +217,15 @@ function buildPhase1() {
   const index = (mask: number): number =>
     highStart[mask >>> HALF]! + lowIndex[mask & 0xfff]!;
   const goal = centresOn(1).reduce((mask, p) => mask | (1 << (p - CENTRES)), 0);
-  const pruning = distances(
-    numbers.masks.length,
-    [index(goal)],
-    moves.length,
-    expandNumbers(numbers, halves),
-  );
+  const packed = imported["444"];
+  const pruning = packed
+    ? unpack(packed.phase1)
+    : distances(
+        numbers.masks.length,
+        [index(goal)],
+        moves.length,
+        expandNumbers(numbers, halves),
+      );
   return { move, pruning, distance: (mask: number) => pruning[index(mask)]! };
 }
 
