@@ -6,7 +6,7 @@
  * there and back to there: it turns both layers to the same type, does `/`, and undoes the change of type. If the
  * types differed, `/` would make the layers something other than square.
  */
-import { compose, type Perm } from "../groups";
+import { compose, rank, type Perm } from "../groups";
 
 const PERMS = 40320; // 8!
 /** Quarter turns of both layers: `4 * top + bottom`. */
@@ -24,22 +24,13 @@ export interface Squares {
   readonly turned: Uint16Array;
   /** `next[perm * MOVES + move]` for the edges. The corners move as if the type were 0. */
   readonly next: Uint16Array;
+  /** What `bound` looks up. */
+  readonly pruning: Uint8Array;
   /**
    * A number of `/` that is certainly needed, if their parity is `parity`. The larger of two bounds, each from one
    * kind of piece and how the other kind is placed, with some pieces not told apart.
    */
   bound(corners: number, edges: number, parity: number): number;
-}
-
-/** The number of a permutation of 0 to 7 in lexicographic order. */
-export function rank(perm: Perm): number {
-  let index = 0;
-  for (let i = 0; i < 8; i++) {
-    let smaller = 0;
-    for (let j = i + 1; j < 8; j++) smaller += Number(perm[j]! < perm[i]!);
-    index = index * (8 - i) + smaller;
-  }
-  return index;
 }
 
 /** All permutations of 0 to 7, each at its rank. */
@@ -119,34 +110,68 @@ export function buildSquares(): Squares {
         patternOf[turned[perm * QUARTERS + q]!]!;
   });
 
-  /** Where the first kind of piece, the pattern of the other kind and the parity are in `distance`. */
+  /** Where the first kind of piece, the pattern of the other kind and the parity are in `pruning`. */
   const indexOf = (perm: number, pattern: number, parity: number): number => {
     const found = classOf[perm]!;
     const there = patternTurned[pattern * QUARTERS + (found % QUARTERS)]!;
     return ((found >> 4) * PATTERNS + there) * 2 + parity;
   };
-  const distance = new Uint8Array(firsts.length * PATTERNS * 2).fill(UNKNOWN);
+  const pruning = new Uint8Array(firsts.length * PATTERNS * 2).fill(UNKNOWN);
   const solved = indexOf(0, patternOf[0]!, 0);
-  distance[solved] = 0;
-  let frontier = [solved];
-  // Moves can be undone by moves, so distances from solved are also distances to it.
-  for (let d = 1; frontier.length > 0; d++) {
-    const reached: number[] = [];
-    for (const node of frontier) {
-      const corners = firsts[Math.floor(node / (PATTERNS * 2))]!;
-      const edges = members[(node >> 1) % PATTERNS]!;
-      for (let move = 0; move < MOVES; move++) {
-        const index = indexOf(
-          next[corners * MOVES + (move % QUARTERS)]!,
-          patternOf[next[edges * MOVES + move]!]!,
-          (node & 1) ^ 1,
-        );
-        if (distance[index] !== UNKNOWN) continue;
-        distance[index] = d;
-        reached.push(index);
+  pruning[solved] = 0;
+
+  // The same as `indexOf`, but looked up once for each class, pattern and move. A move leads to a class, and turns the
+  // first of that class by some quarter turns, which the pattern then has to follow.
+  const classes = firsts.length;
+  const classAfter = new Uint32Array(classes * MOVES);
+  const turnsAfter = new Uint8Array(classes * MOVES);
+  firsts.forEach((corners, index) => {
+    for (let move = 0; move < MOVES; move++) {
+      const found = classOf[next[corners * MOVES + (move % QUARTERS)]!]!;
+      classAfter[index * MOVES + move] = (found >> 4) * PATTERNS * 2;
+      turnsAfter[index * MOVES + move] = found % QUARTERS;
+    }
+  });
+  const patternAfter = new Uint16Array(PATTERNS * MOVES * QUARTERS);
+  members.forEach((edges, pattern) => {
+    for (let move = 0; move < MOVES; move++) {
+      const after = patternOf[next[edges * MOVES + move]!]!;
+      for (let q = 0; q < QUARTERS; q++)
+        patternAfter[(pattern * MOVES + move) * QUARTERS + q] =
+          patternTurned[after * QUARTERS + q]!;
+    }
+  });
+  // Moves can be undone by moves, so distances from solved are also distances to it. For the same reason, once over
+  // half of the table is filled, each pass can look from the entries that are left for one that is a move closer.
+  let total = 1;
+  for (let d = 1, filled = 1; filled > 0; d++, total += filled) {
+    filled = 0;
+    const backward = total * 2 > pruning.length;
+    const from = backward ? UNKNOWN : d - 1;
+    const to = backward ? d - 1 : UNKNOWN;
+    // Every move changes the parity, so only half of the entries can have this distance.
+    const parity = (backward ? d : d - 1) % 2;
+    for (let index = 0; index < classes; index++) {
+      const row = index * MOVES;
+      for (let pattern = 0; pattern < PATTERNS; pattern++) {
+        const node = (index * PATTERNS + pattern) * 2 + parity;
+        if (pruning[node] !== from) continue;
+        for (let move = 0; move < MOVES; move++) {
+          const after =
+            patternAfter[
+              (pattern * MOVES + move) * QUARTERS + turnsAfter[row + move]!
+            ]!;
+          const reached = classAfter[row + move]! + after * 2 + (parity ^ 1);
+          if (pruning[reached] !== to) continue;
+          filled++;
+          if (backward) {
+            pruning[node] = d;
+            break;
+          }
+          pruning[reached] = d;
+        }
       }
     }
-    frontier = reached;
   }
 
   // Going round a square layer, corners and edges look alike, so the table also holds with their roles swapped. The
@@ -159,10 +184,11 @@ export function buildSquares(): Squares {
   return {
     turned,
     next,
+    pruning,
     bound: (corners, edges, parity) =>
       Math.max(
-        distance[indexOf(corners, patternOf[edges]!, parity)]!,
-        distance[indexOf(edges, patternOf[cornersAsEdges[corners]!]!, parity)]!,
+        pruning[indexOf(corners, patternOf[edges]!, parity)]!,
+        pruning[indexOf(edges, patternOf[cornersAsEdges[corners]!]!, parity)]!,
       ),
   };
 }

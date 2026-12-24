@@ -15,7 +15,7 @@
  * ways to finish the one before it, taking the shortest first. So the length of the phases together is short, and as
  * bad luck with one way doesn't matter, the time varies little.
  */
-import { compose, invert } from "../groups";
+import { compose, invert, rank } from "../groups";
 import {
   CORNER_NAMES,
   EDGE_NAMES,
@@ -46,7 +46,6 @@ import {
   PHASE3_LIMIT,
   PHASE3_MOVES,
   PHASE4_MOVES,
-  rank,
   UNSEEN,
 } from "./tables";
 

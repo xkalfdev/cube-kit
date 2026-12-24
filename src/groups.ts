@@ -13,6 +13,20 @@ export function invert(perm: Perm): Perm {
   return inverse;
 }
 
+/** The rank of a permutation among all of 0..n-1 in lexicographic order, for n up to 8. */
+export function rank(perm: Perm): number {
+  // The 4 bits at `4 * i` count the numbers below `i` that are still to come.
+  let smaller = 0x76543210;
+  let index = 0;
+  for (let i = 0; i < perm.length; i++) {
+    const shift = perm[i]! << 2;
+    index = index * (perm.length - i) + ((smaller >> shift) & 7);
+    // One less for every larger number.
+    smaller -= 0x11111110 << shift;
+  }
+  return index;
+}
+
 /** Every element of the group the generators generate, solved first. Only for small groups. */
 export function closure(generators: readonly Perm[]): Perm[] {
   const identity: Perm = generators[0]!.map((_, i) => i);

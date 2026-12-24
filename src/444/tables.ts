@@ -1,5 +1,6 @@
 /** The tables of the 4x4x4 solver. See `solver.ts` for the phases. */
 import { EDGE_NAMES } from "../333/cube";
+import { rank } from "../groups";
 import {
   CENTRES,
   EDGES,
@@ -333,20 +334,6 @@ function buildPhase3(
     PHASE3_LIMIT,
   );
   return { masks, indexOf, index, first, second, pruning };
-}
-
-/** The rank of a permutation of 0..n-1 among all of them, for n up to 8. */
-export function rank(perm: readonly number[]): number {
-  // The 4 bits at `4 * i` count the numbers below `i` that are still to come.
-  let smaller = 0x76543210;
-  let index = 0;
-  for (let i = 0; i < perm.length; i++) {
-    const shift = perm[i]! << 2;
-    index = index * (perm.length - i) + ((smaller >> shift) & 7);
-    // One less for every larger number.
-    smaller -= 0x11111110 << shift;
-  }
-  return index;
 }
 
 function unrank(index: number, n: number): number[] {

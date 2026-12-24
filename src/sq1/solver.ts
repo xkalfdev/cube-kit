@@ -2,6 +2,7 @@
  * A two-phase solver: phase 1 makes both layers square, and phase 2 solves the puzzle while keeping them so. Both
  * count only `/`, as there is always exactly one turn between two of them.
  */
+import { rank } from "../groups";
 import {
   piecesOf,
   slash,
@@ -11,7 +12,7 @@ import {
   type Turn,
 } from "./puzzle";
 import { buildShapes, squareType } from "./shapes";
-import { buildSquares, MOVES, QUARTERS, rank } from "./squares";
+import { buildSquares, MOVES, QUARTERS } from "./squares";
 import { easyStates } from "./too-easy";
 
 /** What a turn, `/`, a turn, `/` and so on up to a last turn do. The first and last can be `[0, 0]`. */
